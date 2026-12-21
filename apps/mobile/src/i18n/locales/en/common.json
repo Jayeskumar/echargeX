@@ -1,0 +1,39 @@
+{
+  "appName": "eChargeX",
+  "actions": {
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "continue": "Continue",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "confirm": "Confirm",
+    "skip": "Skip",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "seeAll": "See all",
+    "apply": "Apply",
+    "reset": "Reset",
+    "share": "Share",
+    "copy": "Copy",
+    "copied": "Copied to clipboard"
+  },
+  "states": {
+    "loading": "Loading…",
+    "offline": "You're offline. Showing saved data.",
+    "errorTitle": "Something went wrong",
+    "emptyTitle": "Nothing here yet"
+  },
+  "demo": {
+    "banner": "Demo mode · sample data"
+  },
+  "units": {
+    "km": "km",
+    "mi": "mi"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "echargex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "eChargeX — cross-vendor EV charging station discovery platform (mobile + API)",
+  "workspaces": [
+    "apps/mobile",
+    "packages/shared"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @echargex/shared",
+    "postinstall": "npm run build -w @echargex/shared",
+    "mobile": "npm run start -w mobile",
+    "typecheck": "npm run typecheck -w @echargex/shared && npm run typecheck -w mobile",
+    "test": "npm run test -w @echargex/shared && npm run test -w mobile",
+    "lint": "npm run lint -w mobile"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
