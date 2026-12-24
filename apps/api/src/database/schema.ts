@@ -166,7 +166,10 @@ export const passwordResetTokens = pgTable(
     usedAt: timestamp('used_at', { withTimezone: true, mode: 'date' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex('password_reset_tokens_hash_uq').on(t.tokenHash), index('password_reset_tokens_user_idx').on(t.userId)],
+  (t) => [
+    uniqueIndex('password_reset_tokens_hash_uq').on(t.tokenHash),
+    index('password_reset_tokens_user_idx').on(t.userId),
+  ],
 );
 
 export const stations = pgTable(
@@ -191,12 +194,18 @@ export const stations = pgTable(
       .generatedAlwaysAs(sql`(ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography)`),
     timeZone: text('time_zone').notNull().default('Asia/Kolkata'),
     openingHours: jsonb('opening_hours').$type<OpeningHours>().notNull(),
-    amenities: amenityEnum('amenities').array().notNull().default(sql`'{}'::amenity[]`),
+    amenities: amenityEnum('amenities')
+      .array()
+      .notNull()
+      .default(sql`'{}'::amenity[]`),
     accessType: accessTypeEnum('access_type').notNull().default('PUBLIC'),
     parkingFee: boolean('parking_fee').notNull().default(false),
     parkingNotes: text('parking_notes'),
     phone: text('phone'),
-    photos: text('photos').array().notNull().default(sql`'{}'::text[]`),
+    photos: text('photos')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ratingAvg: real('rating_avg').notNull().default(0),
     ratingCount: integer('rating_count').notNull().default(0),
     isPublished: boolean('is_published').notNull().default(false),
@@ -311,13 +320,18 @@ export const vehicles = pgTable(
     model: text('model').notNull(),
     nickname: text('nickname'),
     batteryKwh: real('battery_kwh'),
-    connectorTypes: connectorTypeEnum('connector_types').array().notNull().default(sql`'{}'::connector_type[]`),
+    connectorTypes: connectorTypeEnum('connector_types')
+      .array()
+      .notNull()
+      .default(sql`'{}'::connector_type[]`),
     isPrimary: boolean('is_primary').notNull().default(false),
     ...timestamps,
   },
   (t) => [
     index('vehicles_user_id_idx').on(t.userId),
-    uniqueIndex('vehicles_one_primary_per_user_uq').on(t.userId).where(sql`${t.isPrimary}`),
+    uniqueIndex('vehicles_one_primary_per_user_uq')
+      .on(t.userId)
+      .where(sql`${t.isPrimary}`),
   ],
 );
 

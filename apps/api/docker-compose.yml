@@ -1,0 +1,83 @@
+# Local / demo stack: PostGIS + one-shot migrations (+ optional demo seed) + API.
+#   cd apps/api
+#   JWT_ACCESS_SECRET=$(openssl rand -base64 48) docker compose up --build
+#   JWT_ACCESS_SECRET=... docker compose --profile demo up --build   # also loads demo data
+name: echargex
+
+x-api-image: &api-image
+  build:
+    context: ../..
+    dockerfile: apps/api/Dockerfile
+  image: echargex-api:local
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://echargex:${POSTGRES_PASSWORD:-echargex}@db:5432/echargex
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: echargex
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-echargex}
+      POSTGRES_DB: echargex
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U echargex -d echargex"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *api-image
+    command: ["node", "dist/cli/migrate.js"]
+    environment:
+      <<: *db-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    <<: *api-image
+    profiles: ["demo"]
+    command: ["node", "dist/cli/seed.js"]
+    environment:
+      <<: *db-env
+      ALLOW_DEMO_SEED: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    <<: *api-image
+    init: true
+    environment:
+      <<: *db-env
+      NODE_ENV: production
+      PORT: "3000"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-} # required, >= 32 random chars; the API refuses to start without it
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  pgdata:

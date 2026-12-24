@@ -54,7 +54,9 @@ export const round = (v: number, decimals: number): number => {
   return Math.round(v * f) / f;
 };
 
-export function toTariff(row: Pick<ConnectorRow, 'currency' | 'pricePerKwh' | 'pricePerMinute' | 'sessionFee' | 'idleFeePerMinute'>): Tariff {
+export function toTariff(
+  row: Pick<ConnectorRow, 'currency' | 'pricePerKwh' | 'pricePerMinute' | 'sessionFee' | 'idleFeePerMinute'>,
+): Tariff {
   const tariff: Tariff = { currency: row.currency, pricePerKwh: Number(row.pricePerKwh) };
   if (row.pricePerMinute !== null) tariff.pricePerMinute = Number(row.pricePerMinute);
   if (row.sessionFee !== null) tariff.sessionFee = Number(row.sessionFee);

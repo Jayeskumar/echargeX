@@ -31,7 +31,10 @@ export class JwtAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
     const req = context.switchToHttp().getRequest<Request>();
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [context.getHandler(), context.getClass()]);
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     const token = extractBearer(req);
 
     if (token) {
@@ -51,7 +54,8 @@ export class JwtAuthGuard implements CanActivate {
         audience: this.config.get('JWT_AUDIENCE'),
         algorithms: ['HS256'],
       });
-      if (claims.typ !== 'access' || typeof claims.sub !== 'string' || !USER_ROLES.includes(claims.role)) return undefined;
+      if (claims.typ !== 'access' || typeof claims.sub !== 'string' || !USER_ROLES.includes(claims.role))
+        return undefined;
       return { id: claims.sub, role: claims.role, ...(claims.vid ? { vendorId: claims.vid } : {}) };
     } catch {
       return undefined;

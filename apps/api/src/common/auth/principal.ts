@@ -20,6 +20,7 @@ declare module 'express-serve-static-core' {
     user?: AuthUser;
     apiKey?: ApiKeyPrincipal;
     vendorStatus?: VendorStatus;
+    vendorContext?: { id: string; status: VendorStatus; ocpiPartyId?: string | null };
   }
 }
 

@@ -51,7 +51,10 @@ export class StationSearchQueryDto {
   @Max(MAX_SEARCH_RADIUS_KM)
   radiusKm?: number;
 
-  @ApiPropertyOptional({ description: 'Free-text match on station name, vendor name, city or locality', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Free-text match on station name, vendor name, city or locality',
+    maxLength: 100,
+  })
   @IsOptional()
   @Trim()
   @IsString()

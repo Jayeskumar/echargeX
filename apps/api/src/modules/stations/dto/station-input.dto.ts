@@ -72,7 +72,12 @@ export class ConnectorInputDto implements ConnectorInput {
   @Type(() => TariffDto)
   tariff!: TariffDto;
 
-  @ApiPropertyOptional({ enum: CONNECTOR_STATUSES, enumName: 'ConnectorStatus', default: 'UNKNOWN' })
+  @ApiPropertyOptional({
+    enum: CONNECTOR_STATUSES,
+    enumName: 'ConnectorStatus',
+    default: 'AVAILABLE',
+    description: 'Initial status for NEW connectors only; ignored for existing connectors (use the status endpoints)',
+  })
   @IsOptional()
   @IsIn(CONNECTOR_STATUSES)
   status?: ConnectorStatus;
@@ -134,12 +139,19 @@ export class StationInputDto implements StationInput {
   @Matches(PHONE_PATTERN, { message: 'phone must be a valid phone number' })
   phone?: string;
 
-  @ApiProperty({ type: [String], maxItems: 12, description: 'https://, file://, content:// or bundle://station-NN references' })
+  @ApiProperty({
+    type: [String],
+    maxItems: 12,
+    description: 'https://, file://, content:// or bundle://station-NN references',
+  })
   @IsArray()
   @ArrayMaxSize(12)
   @IsString({ each: true })
   @MaxLength(2048, { each: true })
-  @Matches(PHOTO_PATTERN, { each: true, message: 'each photo must be an https://, file://, content:// or bundle:// URI' })
+  @Matches(PHOTO_PATTERN, {
+    each: true,
+    message: 'each photo must be an https://, file://, content:// or bundle:// URI',
+  })
   photos!: string[];
 
   @ApiProperty({ type: [ConnectorInputDto], minItems: 1, maxItems: 64 })
@@ -165,12 +177,23 @@ export class UpdateConnectorStatusDto implements UpdateConnectorStatusRequest {
 export class IntegrationConnectorStatusDto extends UpdateConnectorStatusDto {
   @ApiPropertyOptional({
     format: 'date-time',
-    description: 'When the status changed at the charger. Updates older than the stored status are ignored.',
+    example: '2026-12-21T10:15:00Z',
+    description:
+      'When the status was observed at the charger (OCPI `last_updated`). Updates older than the stored status are ignored. Future values are clamped to the server clock.',
   })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  observedAt?: string;
+
+  @ApiPropertyOptional({ format: 'date-time', deprecated: true, description: 'Alias of `observedAt`.' })
   @IsOptional()
   @IsISO8601({ strict: true })
   timestamp?: string;
 }
+
+/** Source observation time of an integration status update (`observedAt`, falling back to the `timestamp` alias). */
+export const observedAtOf = (u: { observedAt?: string; timestamp?: string }): string | undefined =>
+  u.observedAt ?? u.timestamp;
 
 export class BatchConnectorStatusItemDto extends IntegrationConnectorStatusDto {
   @ApiProperty({ example: 'IN*VGD*E1001*1' })

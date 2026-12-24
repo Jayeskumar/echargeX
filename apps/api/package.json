@@ -2,7 +2,7 @@
   "name": "@echargex/api",
   "version": "1.0.0",
   "private": true,
-  "description": "eChargeX REST API — cross-vendor EV charging station discovery platform",
+  "description": "eChargeX REST API \u2014 cross-vendor EV charging station discovery platform",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22"
@@ -13,18 +13,18 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
-    "lint": "eslint \"{src,test,scripts}/**/*.ts\" --max-warnings=0",
-    "lint:fix": "eslint \"{src,test,scripts}/**/*.ts\" --fix",
-    "format": "prettier --write \"{src,test,scripts}/**/*.ts\"",
+    "lint": "eslint \"{src,test}/**/*.ts\" --max-warnings=0",
+    "lint:fix": "eslint \"{src,test}/**/*.ts\" --fix",
+    "format": "prettier --write \"{src,test}/**/*.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config test/jest-e2e.config.js --runInBand",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate.ts",
-    "db:seed": "tsx scripts/seed.ts",
-    "db:reset": "tsx scripts/reset.ts && npm run db:migrate && npm run db:seed",
-    "openapi:export": "tsx scripts/export-openapi.ts"
+    "db:migrate": "tsx src/cli/migrate.ts",
+    "db:seed": "tsx src/cli/seed.ts",
+    "db:reset": "tsx src/cli/reset.ts && npm run db:migrate && npm run db:seed",
+    "openapi:export": "npm run build && node dist/cli/export-openapi.js ../../docs/api/openapi.json"
   },
   "dependencies": {
     "@echargex/shared": "file:../../packages/shared",
@@ -41,6 +41,7 @@
     "class-validator": "^0.15.1",
     "compression": "^1.8.2",
     "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0",
     "helmet": "^9.0.0",
     "nestjs-pino": "^5.3.2",
     "pg": "^8.23.1",
@@ -74,5 +75,34 @@
     "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.76.0"
+  },
+  "jest": {
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": "<rootDir>/../tsconfig.json"
+        }
+      ]
+    },
+    "testEnvironment": "node",
+    "collectCoverageFrom": [
+      "**/*.ts",
+      "!**/*.spec.ts",
+      "!main.ts",
+      "!cli/**",
+      "!database/migrations/**"
+    ],
+    "coverageDirectory": "../coverage",
+    "setupFiles": [
+      "<rootDir>/../test/unit-setup.ts"
+    ]
   }
 }

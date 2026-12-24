@@ -19,8 +19,16 @@ const STATUS_TO_CODE: Record<number, ApiErrorCode> = {
 
 /** Postgres SQLSTATE → API error mapping for constraint violations that escape the service layer. */
 const PG_ERRORS: Record<string, { status: HttpStatus; code: ApiErrorCode; detail: string }> = {
-  '23505': { status: HttpStatus.CONFLICT, code: 'CONFLICT', detail: 'A resource with the same unique value already exists' },
-  '23503': { status: HttpStatus.CONFLICT, code: 'CONFLICT', detail: 'A referenced resource does not exist or is still in use' },
+  '23505': {
+    status: HttpStatus.CONFLICT,
+    code: 'CONFLICT',
+    detail: 'A resource with the same unique value already exists',
+  },
+  '23503': {
+    status: HttpStatus.CONFLICT,
+    code: 'CONFLICT',
+    detail: 'A referenced resource does not exist or is still in use',
+  },
   '23514': { status: HttpStatus.BAD_REQUEST, code: 'VALIDATION_FAILED', detail: 'A value violates a data constraint' },
   '22P02': { status: HttpStatus.BAD_REQUEST, code: 'VALIDATION_FAILED', detail: 'Malformed identifier or value' },
   '22003': { status: HttpStatus.BAD_REQUEST, code: 'VALIDATION_FAILED', detail: 'Numeric value out of range' },
@@ -67,7 +75,7 @@ export function buildProblem(
       const msg = (res as { message?: unknown }).message;
       detail = Array.isArray(msg) ? msg.join('; ') : typeof msg === 'string' ? msg : undefined;
     }
-    if (status === HttpStatus.NOT_FOUND && detail?.startsWith('Cannot ')) detail = 'The requested route does not exist';
+    if (status === 404 && detail?.startsWith('Cannot ')) detail = 'The requested route does not exist';
   } else {
     const pgCode = findPgCode(exception);
     const mapped = pgCode ? PG_ERRORS[pgCode] : undefined;
@@ -95,10 +103,10 @@ export function buildProblem(
 
   const internal = status >= 500;
   if (internal) {
-    status = status === HttpStatus.SERVICE_UNAVAILABLE ? status : HttpStatus.INTERNAL_SERVER_ERROR;
+    status = status === 503 ? status : 500;
     code = 'INTERNAL';
     // Never leak internals (stack traces, SQL) to clients.
-    detail = status === HttpStatus.SERVICE_UNAVAILABLE ? 'Service temporarily unavailable' : 'An unexpected error occurred';
+    detail = status === 503 ? 'Service temporarily unavailable' : 'An unexpected error occurred';
   }
 
   const body: ApiErrorBody = {

@@ -124,7 +124,11 @@ export class OpeningPeriodDto implements OpeningPeriod {
   @Matches(HHMM, { message: 'open must be HH:mm (24h)' })
   open!: string;
 
-  @ApiProperty({ example: '22:00', pattern: HHMM.source, description: 'May be "24:00"; a close before open spans midnight' })
+  @ApiProperty({
+    example: '22:00',
+    pattern: HHMM.source,
+    description: 'May be "24:00"; a close before open spans midnight',
+  })
   @Matches(HHMM, { message: 'close must be HH:mm (24h)' })
   close!: string;
 }

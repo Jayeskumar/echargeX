@@ -12,8 +12,9 @@ export const ToBoolean = () =>
 export const ToArray = () =>
   Transform(({ value }: { value: unknown }) => {
     if (value === undefined || value === null || value === '') return undefined;
-    const parts = (Array.isArray(value) ? value : [value]).flatMap((v) => (typeof v === 'string' ? v.split(',') : [v]));
-    return parts.map((p) => (typeof p === 'string' ? p.trim() : p)).filter((p) => p !== '');
+    const items: unknown[] = Array.isArray(value) ? (value as unknown[]) : [value];
+    const parts: unknown[] = items.flatMap((v): unknown[] => (typeof v === 'string' ? v.split(',') : [v]));
+    return parts.map((p): unknown => (typeof p === 'string' ? p.trim() : p)).filter((p) => p !== '');
   });
 
 /** Trims strings; empty strings become undefined (treated as "not provided"). */
