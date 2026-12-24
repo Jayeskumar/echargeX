@@ -191,7 +191,7 @@ export class MockStore {
   private readonly onError: (message: string, error: unknown) => void;
 
   constructor(opts: MockStoreOptions = {}) {
-    this.storage = opts.storage ?? (AsyncStorage as unknown as KeyValueStorage);
+    this.storage = opts.storage ?? AsyncStorage;
     this.seed = opts.seed ?? 42;
     this.now = opts.now ?? (() => new Date());
     this.debounceMs = opts.debounceMs ?? 250;

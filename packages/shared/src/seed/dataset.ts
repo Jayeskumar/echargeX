@@ -20,7 +20,8 @@ import type {
 } from '../domain';
 import { offsetPoint } from '../geo';
 import { hashString, mulberry32, uuidV4 } from '../ids';
-import { DEMO_PASSWORD, type SeedDataset, type SeedOptions } from './index';
+import type { SeedDataset, SeedOptions } from './index';
+import { DEMO_PASSWORD } from './password';
 import { FREE_PLACE_KEYS, OFFLINE_PLACE_KEYS, PLACES, type PlaceSeed, type VenueType } from './places';
 import {
   DESCRIPTIONS,

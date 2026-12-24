@@ -25,7 +25,7 @@ export interface SeedOptions {
   now?: Date;
 }
 
-export const DEMO_PASSWORD = 'Demo@1234';
+export { DEMO_PASSWORD } from './password';
 
 export { createSeedDataset, generateStationsAround } from './dataset';
 // Additive helpers (used by the mobile demo backend and the API seed script).
