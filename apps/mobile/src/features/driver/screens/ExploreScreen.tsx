@@ -1,7 +1,7 @@
 import { haversineKm, type GeoPoint, type StationSearchResult, type StationSort } from '@echargex/shared';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,6 +38,9 @@ export default function ExploreScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  // Narrow phones (e.g. 360dp Android) need the room for the result count.
+  const compactHeader = windowWidth < COMPACT_HEADER_MAX_WIDTH;
   const mapRef = useRef<StationMapHandle>(null);
 
   // ---- Preferences & filters -------------------------------------------------------------
@@ -341,13 +344,13 @@ export default function ExploreScreen() {
             error={search.isError && !search.data}
             onRetry={onRefresh}
           />
-          {isDemoMode ? <DemoChip /> : null}
+          {isDemoMode ? <DemoChip compact={compactHeader} /> : null}
           <View style={{ flex: 1 }} />
           <SegmentedControl
             options={viewOptions}
             value={view}
             onChange={onChangeView}
-            style={{ width: 168, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
+            style={{ width: 148, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}
           />
         </View>
         {showPrimer ? <LocationPrimerCard onAllow={onAllowPrimer} onLater={dismissPrimer} loading={isLocating} /> : null}
@@ -461,7 +464,7 @@ function ResultPill({ total, loading, fetching, error, onRetry }: { total: numbe
   );
 }
 
-function DemoChip() {
+function DemoChip({ compact }: { compact: boolean }) {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
   return (
@@ -478,13 +481,18 @@ function DemoChip() {
         backgroundColor: t.colors.toneBg.info,
       }}
     >
-      <Icon name="flask-outline" size={12} color={t.colors.toneFg.info} />
-      <Text variant="overline" color={t.colors.toneFg.info}>
-        {tr('explore.demoData')}
-      </Text>
+      <Icon name="flask-outline" size={compact ? 14 : 12} color={t.colors.toneFg.info} />
+      {compact ? null : (
+        <Text variant="overline" color={t.colors.toneFg.info}>
+          {tr('explore.demoData')}
+        </Text>
+      )}
     </View>
   );
 }
+
+/** Below this window width the demo chip collapses to its icon (its accessibility label is unchanged). */
+const COMPACT_HEADER_MAX_WIDTH = 380;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

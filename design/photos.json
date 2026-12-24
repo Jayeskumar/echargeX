@@ -58,15 +58,5 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/d/da/Library_Lane_Parking_Structure_June_2013_%28EV_charging_stations%29.jpg",
     "modifications": "Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped).",
     "crop": "centre"
-  },
-  "station-12": {
-    "title": "EV chargers at Cleveland Way car park in Helmsley - geograph.org.uk - 7960122.jpg",
-    "author": "shikari",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "source": "https://commons.wikimedia.org/wiki/File:EV_chargers_at_Cleveland_Way_car_park_in_Helmsley_-_geograph.org.uk_-_7960122.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/9/96/EV_chargers_at_Cleveland_Way_car_park_in_Helmsley_-_geograph.org.uk_-_7960122.jpg",
-    "modifications": "Scaled with a centre crop to 1200×800, slight softening, +4% saturation, re-encoded as JPEG (metadata stripped).",
-    "crop": "centre"
   }
 }

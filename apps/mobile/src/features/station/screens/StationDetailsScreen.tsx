@@ -135,7 +135,7 @@ export default function StationDetailsScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + t.spacing.huge }}
         showsVerticalScrollIndicator={false}
       >
-        <PhotoCarousel photos={station.photos} name={station.name} height={HERO_HEIGHT + insets.top} />
+        <PhotoCarousel photos={station.photos} name={station.name} height={HERO_HEIGHT + insets.top} overlayInset={t.radii.xl} />
         <StationBody station={station} vendor={vendor} isFavorite={isFav} onToggleFavorite={() => favorites.toggleFavorite(station.id)} />
       </Animated.ScrollView>
     );

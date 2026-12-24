@@ -30,8 +30,9 @@ export const AdminVendorRow = React.memo(function AdminVendorRow({ vendor, onPre
       <View style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>
         <Avatar name={vendor.name} uri={vendor.logoUrl} color={vendor.brandColor} size={44} />
         <View style={{ flex: 1, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-            <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
+          {/* The badge wraps under the name on narrow screens instead of truncating it. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.spacing.sm, rowGap: 4 }}>
+            <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
               {vendor.name}
             </Text>
             <VendorStatusBadge status={vendor.status} size="sm" />

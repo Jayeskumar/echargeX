@@ -21,7 +21,7 @@
     "locating": "Finding your location…",
     "searchThisArea": "Search this area",
     "searchThisAreaHint": "Searches for stations around the centre of the map",
-    "demoData": "Demo data",
+    "demoData": "Demo",
     "demoDataA11y": "You are viewing sample demo data",
     "resultCount_zero": "No stations found",
     "resultCount_one": "{{count}} station",

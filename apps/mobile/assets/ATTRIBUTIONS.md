@@ -19,7 +19,6 @@ Machine-readable provenance: `design/photos.json`.
 | `stations/station-07.jpg` | [BID EV charging station Gazcue SDQ 01 2020 2214.jpg](https://commons.wikimedia.org/wiki/File:BID_EV_charging_station_Gazcue_SDQ_01_2020_2214.jpg) | Mariordo (Mario Roberto Durán Ortiz) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Scaled with a bottom-weighted crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped). |
 | `stations/station-09.jpg` | [Electric vehicle charging station - geograph.org.uk - 7436205.jpg](https://commons.wikimedia.org/wiki/File:Electric_vehicle_charging_station_-_geograph.org.uk_-_7436205.jpg) | Bill Kasman | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped). |
 | `stations/station-10.jpg` | [Library Lane Parking Structure June 2013 (EV charging stations).jpg](https://commons.wikimedia.org/wiki/File:Library_Lane_Parking_Structure_June_2013_(EV_charging_stations).jpg) | Michael Barera | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped). |
-| `stations/station-12.jpg` | [EV chargers at Cleveland Way car park in Helmsley - geograph.org.uk - 7960122.jpg](https://commons.wikimedia.org/wiki/File:EV_chargers_at_Cleveland_Way_car_park_in_Helmsley_-_geograph.org.uk_-_7960122.jpg) | shikari | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | Scaled with a centre crop to 1200×800, slight softening, +4% saturation, re-encoded as JPEG (metadata stripped). |
 
 **Share-alike notice:** the CC BY-SA images above, as adapted (resized/cropped), stay under their
 original CC BY-SA licence. That licence covers only those image files, not the app's code or other
@@ -34,8 +33,9 @@ assets.
 | `stations/station-05.jpg` | Generated illustration, `design/svg/scenes/station-05.svg`. © eChargeX. |
 | `stations/station-08.jpg` | Generated illustration, `design/svg/scenes/station-08.svg`. © eChargeX. |
 | `stations/station-11.jpg` | Generated illustration, `design/svg/scenes/station-11.svg`. © eChargeX. |
+| `stations/station-12.jpg` | Generated illustration, `design/svg/scenes/station-12.svg`. © eChargeX. |
 
-Slots 03 and 06 had no Commons photo because the Commons API rate-limited the download. Slots 05, 08 and 11 use generated scenes on purpose: the Commons photos found for them showed real charging-network brands (Eviny, Plenitude/Be Charge, Tesla), which must not appear under the demo's fictional vendors. Replace them
+Slots 03 and 06 had no Commons photo because the Commons API rate-limited the download. Slots 05, 08 and 11 use generated scenes on purpose: the Commons photos found for them showed real charging-network brands (Eviny, Plenitude/Be Charge, Tesla), which must not appear under the demo's fictional vendors. Slot 12 is a generated scene because the only suitable photo showed a snow-covered car park, which looks wrong for stations in Indian cities. Replace them
 with `design/scripts/process-photos.mjs` and add the credit rows above.
 
 ## 3. Microsoft Fluent Emoji (Flat): MIT License

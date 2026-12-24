@@ -12,10 +12,12 @@ export interface PhotoCarouselProps {
   photos: string[];
   name: string;
   height: number;
+  /** Extra bottom offset for the dots and counter when content overlaps the photo's bottom edge. */
+  overlayInset?: number;
 }
 
 /** Full-bleed, paged hero carousel with page dots and an "n / N" counter. */
-export function PhotoCarousel({ photos, name, height }: PhotoCarouselProps) {
+export function PhotoCarousel({ photos, name, height, overlayInset = 0 }: PhotoCarouselProps) {
   const t = useTheme();
   const { t: tr } = useTranslation('station');
   const { width } = useWindowDimensions();
@@ -74,7 +76,7 @@ export function PhotoCarousel({ photos, name, height }: PhotoCarouselProps) {
       />
       {photos.length > 1 ? (
         <>
-          <View pointerEvents="none" style={{ position: 'absolute', bottom: t.spacing.md, alignSelf: 'center', flexDirection: 'row', gap: 6 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', bottom: t.spacing.md + overlayInset, alignSelf: 'center', flexDirection: 'row', gap: 6 }}>
             {photos.map((p, i) => (
               <View
                 key={`${i}-${p}`}
@@ -94,7 +96,7 @@ export function PhotoCarousel({ photos, name, height }: PhotoCarouselProps) {
             style={{
               position: 'absolute',
               right: t.spacing.md,
-              bottom: t.spacing.md,
+              bottom: t.spacing.md + overlayInset,
               backgroundColor: t.colors.overlay,
               borderRadius: t.radii.pill,
               paddingHorizontal: t.spacing.sm,

@@ -14,7 +14,10 @@ export default function AuthLayout() {
   const { t: tr } = useTranslation('common');
   return (
     <Stack
-      screenOptions={{
+      // `navigation.canGoBack()` also checks parent navigators and is safe during render. The imperative
+      // `router.canGoBack()` throws when the app cold-starts on an auth route (deep link), before the
+      // root navigator has finished its first render.
+      screenOptions={({ navigation }) => ({
         headerShown: true,
         title: '',
         headerStyle: { backgroundColor: t.colors.background },
@@ -23,7 +26,7 @@ export default function AuthLayout() {
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: t.colors.background },
         headerLeft: ({ canGoBack }) =>
-          canGoBack || router.canGoBack() ? (
+          canGoBack || navigation.canGoBack() ? (
             <IconButton
               icon={canGoBack ? 'arrow-left' : 'close'}
               accessibilityLabel={canGoBack ? tr('actions.back') : tr('actions.close')}
@@ -31,7 +34,7 @@ export default function AuthLayout() {
               style={{ marginLeft: -t.spacing.sm }}
             />
           ) : null,
-      }}
+      })}
     />
   );
 }
