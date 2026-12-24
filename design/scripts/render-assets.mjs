@@ -10,7 +10,7 @@
  * Tools: playwright (Chromium) is required; sharp is optional but strongly recommended
  * (PNG palette quantisation + mozjpeg). Neither is an app dependency.
  */
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRenderer } from './lib/render.mjs';
@@ -193,7 +193,13 @@ if (groups.has('scenes')) {
   console.log('scenes');
   const { SCENES, buildScene, W, H } = await import('./lib/scenes.mjs');
   const only = args.filter((a) => a.startsWith('station-'));
-  const names = only.length ? only : Object.keys(SCENES);
+  // Slots listed in design/photos.json are real CC photos — never overwrite them
+  // unless explicitly asked with --force.
+  const photosFile = join(ROOT, 'design', 'photos.json');
+  const realPhotos = existsSync(photosFile) ? Object.keys(JSON.parse(readFileSync(photosFile, 'utf8'))) : [];
+  const force = args.includes('--force');
+  const names = (only.length ? only : Object.keys(SCENES)).filter((n) => force || !realPhotos.includes(n));
+  if (!names.length) console.log('  (all slots use real photos — nothing to render; pass --force to override)');
   for (const name of names) {
     const svg = buildScene(name);
     saveSvg(`scenes/${name}.svg`, svg);

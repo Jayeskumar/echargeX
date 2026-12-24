@@ -1,0 +1,72 @@
+{
+  "station-01": {
+    "title": "EV quick charger and parking lot at Kagawa Prefectural Kikaku Park.jpg",
+    "author": "御門桜",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:EV_quick_charger_and_parking_lot_at_Kagawa_Prefectural_Kikaku_Park.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/31/EV_quick_charger_and_parking_lot_at_Kagawa_Prefectural_Kikaku_Park.jpg",
+    "modifications": "Scaled with a centre crop to 1200×800, slight softening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "centre"
+  },
+  "station-02": {
+    "title": "Public EV Chargers in the Covered Parking Area of Constantia Emporium, in Constantia, Cape Town.jpg",
+    "author": "Husskeyy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Public_EV_Chargers_in_the_Covered_Parking_Area_of_Constantia_Emporium,_in_Constantia,_Cape_Town.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Public_EV_Chargers_in_the_Covered_Parking_Area_of_Constantia_Emporium%2C_in_Constantia%2C_Cape_Town.jpg",
+    "modifications": "Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "centre"
+  },
+  "station-04": {
+    "title": "EV charging stations Arlington 08 2017 5213.jpg",
+    "author": "Mariordo (Mario Roberto Durán Ortiz)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:EV_charging_stations_Arlington_08_2017_5213.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/28/EV_charging_stations_Arlington_08_2017_5213.jpg",
+    "modifications": "Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "centre"
+  },
+  "station-07": {
+    "title": "BID EV charging station Gazcue SDQ 01 2020 2214.jpg",
+    "author": "Mariordo (Mario Roberto Durán Ortiz)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:BID_EV_charging_station_Gazcue_SDQ_01_2020_2214.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c1/BID_EV_charging_station_Gazcue_SDQ_01_2020_2214.jpg",
+    "modifications": "Scaled with a bottom-weighted crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "south"
+  },
+  "station-09": {
+    "title": "Electric vehicle charging station - geograph.org.uk - 7436205.jpg",
+    "author": "Bill Kasman",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Electric_vehicle_charging_station_-_geograph.org.uk_-_7436205.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Electric_vehicle_charging_station_-_geograph.org.uk_-_7436205.jpg",
+    "modifications": "Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "centre"
+  },
+  "station-10": {
+    "title": "Library Lane Parking Structure June 2013 (EV charging stations).jpg",
+    "author": "Michael Barera",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Library_Lane_Parking_Structure_June_2013_(EV_charging_stations).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/da/Library_Lane_Parking_Structure_June_2013_%28EV_charging_stations%29.jpg",
+    "modifications": "Scaled with a centre crop to 1200×800, light sharpening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "centre"
+  },
+  "station-12": {
+    "title": "EV chargers at Cleveland Way car park in Helmsley - geograph.org.uk - 7960122.jpg",
+    "author": "shikari",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:EV_chargers_at_Cleveland_Way_car_park_in_Helmsley_-_geograph.org.uk_-_7960122.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/96/EV_chargers_at_Cleveland_Way_car_park_in_Helmsley_-_geograph.org.uk_-_7960122.jpg",
+    "modifications": "Scaled with a centre crop to 1200×800, slight softening, +4% saturation, re-encoded as JPEG (metadata stripped).",
+    "crop": "centre"
+  }
+}
