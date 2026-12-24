@@ -1,0 +1,80 @@
+# eChargeX — cloud builds on Expo Application Services (EAS Build), Android and/or iOS.
+# iOS binaries need macOS + Xcode; EAS Build provides that, so this is the supported way to
+# produce iOS builds from CI. Profiles live in apps/mobile/eas.json.
+#
+# One-time setup (see docs/operations/ci-cd.md and docs/operations/ios-build.md):
+#   1. `cd apps/mobile && npx eas-cli init` — links the project to your Expo account and writes
+#      `extra.eas.projectId` (commit that change in app.config.ts or set EAS_PROJECT_ID).
+#   2. Create an Expo access token (expo.dev → Account settings → Access tokens) and save it as the
+#      repository secret EXPO_TOKEN.
+#   3. Configure credentials once interactively (`npx eas-cli credentials`) — Android upload key and
+#      iOS distribution certificate/provisioning profiles are then stored on EAS servers.
+#   4. Define EXPO_PUBLIC_API_BASE_URL as an EAS environment variable for the "production"
+#      (and optionally "preview") environment: `npx eas-cli env:create`.
+name: EAS Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        options: [android, ios, all]
+        default: android
+      profile:
+        description: eas.json build profile
+        type: choice
+        options: [preview, preview-http, production, development]
+        default: preview
+      submit:
+        description: Auto-submit to the stores after a successful production build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  eas-build:
+    name: EAS ${{ inputs.profile }} (${{ inputs.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Check for EXPO_TOKEN
+        working-directory: .
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The EXPO_TOKEN repository secret is not set. See .github/workflows/eas-build.yml header."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: npm
+
+      - name: Install dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Start EAS build
+        run: |
+          ARGS=(--platform "${{ inputs.platform }}" --profile "${{ inputs.profile }}" --non-interactive --no-wait)
+          if [ "${{ inputs.submit }}" = "true" ] && [ "${{ inputs.profile }}" = "production" ]; then
+            ARGS+=(--auto-submit)
+          fi
+          eas build "${ARGS[@]}"

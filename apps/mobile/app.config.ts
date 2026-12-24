@@ -120,7 +120,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: {
     typedRoutes: true,
   },
+  // EAS: set EAS_PROJECT_ID (from `eas init`) to link cloud builds; see docs/operations/ios-build.md.
+  ...(process.env.EXPO_OWNER ? { owner: process.env.EXPO_OWNER } : {}),
   extra: {
     variant: VARIANT,
+    ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
   },
 });

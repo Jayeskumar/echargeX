@@ -1,0 +1,127 @@
+# eChargeX — continuous integration (mobile + shared + API).
+# Runs on every pull request and on pushes to main. Docs: docs/operations/ci-cd.md
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  mobile:
+    name: Mobile + shared (typecheck · lint · test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci # postinstall builds packages/shared
+
+      - name: Build @echargex/shared
+        run: npm run build:shared
+
+      - name: Shared — typecheck & unit tests
+        run: |
+          npm run typecheck -w @echargex/shared
+          npm run test -w @echargex/shared
+
+      - name: Mobile — typecheck
+        run: npm run typecheck -w mobile
+
+      - name: Mobile — lint
+        run: npm run lint -w mobile
+
+      - name: Mobile — unit tests
+        run: npm run test -w mobile -- --ci --maxWorkers=2
+
+      - name: Mobile — Expo config & JS bundle smoke test
+        working-directory: apps/mobile
+        run: |
+          npx expo config --type public --json > /dev/null
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/export-android"
+
+  api:
+    name: API (lint · build · unit · e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: echargex
+          POSTGRES_PASSWORD: echargex
+          POSTGRES_DB: echargex_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U echargex -d echargex_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://echargex:echargex@localhost:5432/echargex_test
+      # CI-only throwaway secret (never used outside this ephemeral job).
+      JWT_ACCESS_SECRET: ci-only-jwt-secret-0123456789abcdef0123456789abcdef
+      LOG_LEVEL: warn
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/api/package-lock.json
+
+      # apps/api consumes @echargex/shared via a file: dependency, so build it first.
+      - name: Install & build @echargex/shared
+        run: |
+          npm ci
+          npm run build:shared
+
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: npm ci
+
+      - name: Lint
+        working-directory: apps/api
+        run: npm run lint
+
+      - name: Typecheck & build
+        working-directory: apps/api
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Unit tests
+        working-directory: apps/api
+        run: npm test -- --ci
+
+      - name: Migrate test database
+        working-directory: apps/api
+        run: npm run db:migrate
+
+      - name: E2E tests (PostGIS)
+        working-directory: apps/api
+        run: npm run test:e2e -- --ci

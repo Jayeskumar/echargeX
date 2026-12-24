@@ -1,0 +1,146 @@
+# eChargeX — build an installable Android APK (preview by default) with scripts/build-android-apk.sh.
+# Triggers: manual (Actions → "Android APK" → Run workflow) and version tags (v1.2.3).
+# Docs: docs/operations/android-build.md, docs/operations/ci-cd.md
+#
+# Optional repository secrets (release signing; without them the APK is "preview"-signed with the
+# debug key, which is fine for internal QA but must not go to Google Play):
+#   ECX_UPLOAD_KEYSTORE_BASE64   base64 of the upload keystore (.jks)
+#   ECX_UPLOAD_STORE_PASSWORD, ECX_UPLOAD_KEY_ALIAS, ECX_UPLOAD_KEY_PASSWORD
+# Optional repository variables: EXPO_PUBLIC_API_BASE_URL, EXPO_PUBLIC_MAP_STYLE_URL, ECX_MAVEN_CENTRAL_MIRROR
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: App variant
+        type: choice
+        options: [preview, production, development]
+        default: preview
+      api_mode:
+        description: API mode (mock = on-device demo backend)
+        type: choice
+        options: [mock, http]
+        default: mock
+      abis:
+        description: Comma-separated ABIs
+        type: string
+        default: arm64-v8a,armeabi-v7a
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APP_VARIANT: ${{ inputs.variant || 'preview' }}
+      EXPO_PUBLIC_API_MODE: ${{ inputs.api_mode || 'mock' }}
+      ECX_ANDROID_ABIS: ${{ inputs.abis || 'arm64-v8a,armeabi-v7a' }}
+      APP_BUILD_NUMBER: ${{ github.run_number }}
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+      EXPO_PUBLIC_MAP_STYLE_URL: ${{ vars.EXPO_PUBLIC_MAP_STYLE_URL }}
+      ECX_MAVEN_CENTRAL_MIRROR: ${{ vars.ECX_MAVEN_CENTRAL_MIRROR }}
+      HAS_UPLOAD_KEY: ${{ secrets.ECX_UPLOAD_KEYSTORE_BASE64 != '' }}
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
+    outputs:
+      artifact: ${{ steps.build.outputs.artifact }}
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # JDK 17 runs Gradle and satisfies the React Native Gradle plugin's jvmToolchain(17).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install exact Android SDK packages for this RN/Expo version
+        run: ANDROID_HOME="$ANDROID_SDK_ROOT" scripts/setup-android-sdk.sh
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Decode upload keystore
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ECX_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "ECX_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        id: build
+        env:
+          ECX_UPLOAD_STORE_PASSWORD: ${{ secrets.ECX_UPLOAD_STORE_PASSWORD }}
+          ECX_UPLOAD_KEY_ALIAS: ${{ secrets.ECX_UPLOAD_KEY_ALIAS }}
+          ECX_UPLOAD_KEY_PASSWORD: ${{ secrets.ECX_UPLOAD_KEY_PASSWORD }}
+          # Tagged builds must be signed with the real upload key.
+          ECX_REQUIRE_RELEASE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          # Unset empty signing vars so the Gradle plugin sees "none" rather than "partially set".
+          [ -n "$ECX_UPLOAD_STORE_PASSWORD" ] || unset ECX_UPLOAD_STORE_PASSWORD ECX_UPLOAD_KEY_ALIAS ECX_UPLOAD_KEY_PASSWORD
+          [ -n "$EXPO_PUBLIC_API_BASE_URL" ] || unset EXPO_PUBLIC_API_BASE_URL
+          [ -n "$EXPO_PUBLIC_MAP_STYLE_URL" ] || unset EXPO_PUBLIC_MAP_STYLE_URL
+          [ -n "$ECX_MAVEN_CENTRAL_MIRROR" ] || unset ECX_MAVEN_CENTRAL_MIRROR
+          scripts/build-android-apk.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: eChargeX-android-${{ env.APP_VARIANT }}-${{ github.run_number }}
+          path: |
+            dist/*.apk
+            dist/*.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Gradle logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-logs-${{ github.run_number }}
+          path: dist/logs/
+          if-no-files-found: ignore
+
+  release:
+    name: Attach APK to GitHub release
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: eChargeX-android-*
+          merge-multiple: true
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.apk
+            dist/*.apk.sha256
+          generate_release_notes: true

@@ -1,0 +1,38 @@
+{
+  "skip": "Skip",
+  "skipHint": "Jumps to the last step to choose how you want to use eChargeX",
+  "next": "Next",
+  "getStarted": "Get started",
+  "progress": "Step {{current}} of {{total}}",
+  "connectorsA11y": "Supported connectors: CCS2, Type 2, CHAdeMO, Bharat AC-001 and Bharat DC-001",
+  "slides": {
+    "discover": {
+      "eyebrow": "Cross-vendor discovery",
+      "title": "Every charger. One app.",
+      "body": "Find EV charging stations from every network on a single map — no more juggling a different app for each operator.",
+      "highlights": ["Map and list of stations near you", "Verified operators and fresh status", "One-tap directions"]
+    },
+    "filter": {
+      "eyebrow": "Smart filters",
+      "title": "Filter by your plug and speed",
+      "body": "Pick your connector and minimum power, then check live availability before you drive.",
+      "highlights": ["From 3.3 kW AC to 240 kW+ DC", "Live availability per connector", "Transparent per-kWh pricing"]
+    },
+    "operators": {
+      "eyebrow": "For charging operators",
+      "title": "Run charging stations?",
+      "body": "List your stations on eChargeX, keep connector status up to date and reach every EV driver in one place.",
+      "highlights": ["List stations in minutes", "Update live status from the app or API", "Reviews, issues and insights"]
+    }
+  },
+  "paths": {
+    "driver": "Find chargers near me",
+    "driverHint": "Opens the map. We'll then ask for permission to use your location.",
+    "locationPrimer": "We use your location only while the app is open, to show nearby chargers and distances. You can still browse without it.",
+    "vendor": "I'm a charging operator",
+    "vendorHint": "Starts registration for charging-point operators",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "signInA11y": "Already have an account? Sign in"
+  }
+}

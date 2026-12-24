@@ -28,4 +28,10 @@ export interface SeedOptions {
 export const DEMO_PASSWORD = 'Demo@1234';
 
 export { createSeedDataset, generateStationsAround } from './dataset';
+// Additive helpers (used by the mobile demo backend and the API seed script).
+export { generateNearbyDataset, ratingFromReviews, regionForPoint, stableId } from './dataset';
+export type { NearbyDataset } from './dataset';
+export { GSTIN_PATTERN, gstinCheckChar } from './vendors';
+export { PLACES } from './places';
+export type { PlaceRegion, PlaceSeed, VenueType } from './places';
 export type { GeoPoint, Station, Vendor };

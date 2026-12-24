@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  
+    <defs>
+      <linearGradient id="bgGrad" x1="0" y1="0" x2="0.6" y2="1">
+        <stop offset="0" stop-color="#12284A"/>
+        <stop offset="0.55" stop-color="#0A1628"/>
+        <stop offset="1" stop-color="#060E1B"/>
+      </linearGradient>
+      <radialGradient id="bgGlow" cx="0.5" cy="0.44" r="0.46">
+        <stop offset="0" stop-color="#00C27A" stop-opacity="0.30"/>
+        <stop offset="0.55" stop-color="#1E6BFF" stop-opacity="0.10"/>
+        <stop offset="1" stop-color="#1E6BFF" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+    <rect width="1024" height="1024" fill="url(#bgGlow)"/>
+  <ellipse cx="512" cy="821.45" rx="87.04" ry="26.11" fill="none" stroke="#2EE59D" stroke-width="7.4" opacity="0.55"/><ellipse cx="512" cy="821.45" rx="152.32" ry="45.7" fill="none" stroke="#2EE59D" stroke-width="7.4" opacity="0.21"/>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" x="133.12" y="120.83" width="757.76" height="757.76">
+  <defs>
+    <linearGradient id="mk1g" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#2EE59D"/>
+      <stop offset="0.55" stop-color="#00C27A"/>
+      <stop offset="1" stop-color="#00A366"/>
+    </linearGradient>
+    <radialGradient id="mk1h" cx="0.35" cy="0.22" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+     <filter id="mk1s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5.69"/></filter>
+  </defs>
+  
+  <path d="M123.78 307.64A168.06 168.06 0 1 1 388.22 307.64L272.6 455Q256 476.16 239.4 455Z" fill="url(#mk1g)"/>
+         <path d="M123.78 307.64A168.06 168.06 0 1 1 388.22 307.64L272.6 455Q256 476.16 239.4 455Z" fill="url(#mk1h)"/>
+         <path d="M297.52 79.68Q302.12 68.85 294.68 77.96L177.8 221.14Q170.36 230.25 182.12 230.25L247.53 230.25Q259.29 230.25 255.09 241.24L220.67 331.26Q216.47 342.25 223.71 332.97L337.7 186.83Q344.94 177.55 333.17 177.55L267.76 177.55Q256 177.55 260.59 166.72Z" fill="#0A1628"/>
+</svg>
+</svg>

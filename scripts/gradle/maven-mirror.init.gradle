@@ -1,0 +1,79 @@
+// =============================================================================
+// eChargeX — optional Gradle init script: route Maven Central through your organisation's
+// repository manager (Artifactory / Nexus / CodeArtifact ...).
+//
+// Why: enterprise build networks usually forbid direct internet access and/or Maven Central
+// rate-limits (HTTP 429) busy shared egress IPs. This script rewrites every repository that points
+// at Maven Central (repo.maven.apache.org / repo1.maven.org) — in settings pluginManagement,
+// buildscript and project repositories of the main build AND its included builds (React Native /
+// Expo Gradle plugins) — to the URL in ECX_MAVEN_CENTRAL_MIRROR, and puts that URL first in every
+// pluginManagement repository list (the Gradle Plugin Portal answers many plugin artifacts with a
+// redirect to Maven Central). google() and gradlePluginPortal() are otherwise left untouched.
+//
+// It is a strict no-op when ECX_MAVEN_CENTRAL_MIRROR is unset (the default).
+//
+// Usage (scripts/build-android-*.sh pass it automatically):
+//   ECX_MAVEN_CENTRAL_MIRROR=https://artifactory.example.corp/artifactory/maven-central/ \
+//     ./gradlew --init-script <repo>/scripts/gradle/maven-mirror.init.gradle assembleRelease
+//
+// Optional basic auth: ECX_MAVEN_MIRROR_USERNAME / ECX_MAVEN_MIRROR_PASSWORD (read from env only).
+// =============================================================================
+def mirror = System.getenv('ECX_MAVEN_CENTRAL_MIRROR')?.trim()
+if (mirror) {
+    if (!mirror.endsWith('/')) mirror += '/'
+    def mirrorUri = new URI(mirror)
+    def mirrorUser = System.getenv('ECX_MAVEN_MIRROR_USERNAME')
+    def mirrorPassword = System.getenv('ECX_MAVEN_MIRROR_PASSWORD')
+    def centralHosts = ['repo.maven.apache.org', 'repo1.maven.org'] as Set
+
+    def applyCredentials = { MavenArtifactRepository repo ->
+        if (mirrorUser && mirrorPassword) {
+            repo.credentials { c ->
+                c.username = mirrorUser
+                c.password = mirrorPassword
+            }
+        }
+    }
+
+    def rewrite = { RepositoryHandler repos ->
+        repos.withType(MavenArtifactRepository).configureEach { MavenArtifactRepository repo ->
+            if (repo.url != null && centralHosts.contains(repo.url.host)) {
+                repo.url = mirrorUri
+                applyCredentials(repo)
+            }
+        }
+    }
+
+    def putMirrorFirst = { RepositoryHandler repos ->
+        if (repos.findByName('EcxMavenCentralMirror') == null) {
+            def repo = repos.maven { MavenArtifactRepository r ->
+                r.name = 'EcxMavenCentralMirror'
+                r.url = mirrorUri
+                applyCredentials(r)
+            }
+            repos.remove(repo)
+            repos.addFirst(repo)
+        }
+    }
+
+    beforeSettings { settings ->
+        rewrite(settings.pluginManagement.repositories)
+        rewrite(settings.buildscript.repositories)
+        rewrite(settings.dependencyResolutionManagement.repositories)
+    }
+    settingsEvaluated { settings ->
+        def pluginRepos = settings.pluginManagement.repositories
+        // An empty list means "Gradle Plugin Portal" implicitly — keep that behaviour explicit.
+        if (pluginRepos.isEmpty()) pluginRepos.gradlePluginPortal()
+        putMirrorFirst(pluginRepos)
+    }
+    beforeProject { project ->
+        rewrite(project.buildscript.repositories)
+        rewrite(project.repositories)
+    }
+    gradle.projectsLoaded { g ->
+        if (g.parent == null) {
+            g.rootProject.logger.lifecycle("[eChargeX] Maven Central mirror: ${mirrorUri.host}")
+        }
+    }
+}
