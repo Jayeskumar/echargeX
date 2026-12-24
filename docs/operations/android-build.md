@@ -119,8 +119,35 @@ build cache on, Kotlin daemon `-Xmx3g` (`ECX_KOTLIN_JVMARGS`), Hermes on, New Ar
 default), network retry with back-off for Maven repositories. R8 minification + resource shrinking:
 `ECX_ANDROID_MINIFY=1` (off by default until the release has been regression-tested with R8).
 Release builds disallow cleartext HTTP (`ECX_ANDROID_ALLOW_CLEARTEXT=1` for LAN QA only); the
-`SYSTEM_ALERT_WINDOW` permission is stripped from release (kept in debug for the dev menu); the
-JitPack repository from the Expo template is removed (`ECX_ANDROID_ALLOW_JITPACK=1` to keep it).
+`SYSTEM_ALERT_WINDOW` permission is stripped from release (kept in debug for the dev menu).
+
+### JitPack policy (plugins/withAndroidRepositoryHardening.js)
+
+JitPack (builds artifacts on demand from GitHub sources) is **disabled by default**: the Expo
+template's `jitpack.io` repository is removed and React Native's `includeJitpackRepository=false` is
+set. The only JitPack-only native dependency is **expo-blur** (`com.github.Dimezis:BlurView`), which
+the app does not use, so it is excluded from Android autolinking. If app code ever imports
+`expo-blur`, `expo prebuild` fails with an explicit message; then either drop the import or build with
+`ECX_ANDROID_ALLOW_JITPACK=1` (requires access to `jitpack.io`, or a repository-manager proxy of it).
+
+### Required network egress
+
+| Host | Why |
+|---|---|
+| `dl.google.com`, `maven.google.com` | Android SDK packages, Google Maven (AGP, AndroidX) |
+| `repo.maven.apache.org` (`repo1.maven.org`) | Maven Central |
+| **`repo.reactnative.dev`** | React Native's artifact CDN. **Mandatory**: Maven Central answers the `react-android` / `hermes-android` AARs with `301 → https://repo.reactnative.dev/maven2/…`, so disabling RN's mirror does not avoid this host. |
+| `plugins.gradle.org`, `plugins-artifacts.gradle.org` | Gradle Plugin Portal (e.g. foojay toolchain resolver) |
+| `services.gradle.org` | Gradle wrapper distribution |
+| `registry.npmjs.org` | `npm ci` |
+
+React Native's Gradle plugin also lists `repo.reactnative.dev` *in front of* Maven Central for
+`com.facebook.react` / `com.facebook.hermes`. That is controlled at build time by
+`RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED` (default `true`; the build scripts set `false` when
+`ECX_MAVEN_CENTRAL_MIRROR` routes Central through a repository manager, which follows the redirect
+server-side), or pinned at prebuild with `ECX_ANDROID_RN_MAVEN_MIRROR=0|1`
+(→ `react.internal.reactNativeMavenMirrorEnabled`). In a locked-down network, proxy both Maven
+Central and `repo.reactnative.dev` through Artifactory/Nexus and set `ECX_MAVEN_CENTRAL_MIRROR`.
 
 ## 6. Troubleshooting
 
@@ -129,7 +156,10 @@ JitPack repository from the Expo template is removed (`ECX_ANDROID_ALLOW_JITPACK
 | `SDK location not found` | `export ANDROID_HOME=/opt/android-sdk` (or run `scripts/setup-android-sdk.sh`) |
 | `No matching toolchains found for requested specification: {languageVersion=17}` / foojay download errors | Install a JDK 17 (see prerequisites). Gradle auto-detects `/usr/lib/jvm/*`, SDKMAN, `JAVA_HOME_17_X64`. |
 | `Received status code 429 from server: Too Many Requests` (Maven Central) | Rate-limited egress. The scripts retry with back-off (`ECX_GRADLE_ATTEMPTS`, default 3); add `ECX_GRADLE_ARGS="--max-workers=2"`. In an enterprise network point `ECX_MAVEN_CENTRAL_MIRROR` at your Artifactory/Nexus proxy of Maven Central (`scripts/gradle/maven-mirror.init.gradle`). |
-| `Could not GET …jitpack.io…` | A dependency needs JitPack: prebuild with `ECX_ANDROID_ALLOW_JITPACK=1` and review that dependency. |
+| `Could not GET …jitpack.io…` / `403 … jitpack.io` | A dependency needs JitPack: add it to `JITPACK_ONLY_MODULES` in the hardening plugin, or prebuild with `ECX_ANDROID_ALLOW_JITPACK=1` where jitpack.io is reachable. |
+| Prebuild error `… import(s) expo-blur … only published on JitPack` | See *JitPack policy* above. |
+| `403 … repo.reactnative.dev` (also behind a `repo.maven.apache.org` URL) | The host is mandatory (see *Required network egress*): allow it, or use a repository manager that proxies Maven Central and follows its redirects (`ECX_MAVEN_CENTRAL_MIRROR`). |
+| `HTTP 401/403` from a repository | Permanent (network allow-list / credentials); the scripts don't retry it. |
 | `Incomplete release signing configuration` | Set all four `ECX_UPLOAD_*` or none. |
 | `ECX_UPLOAD_STORE_FILE does not exist` | Use an absolute path, or one relative to `apps/mobile`. |
 | App shows old API mode / URL | `EXPO_PUBLIC_*` are inlined at bundle time; rebuild. The bundle task tracks them as inputs, so a plain re-run is enough. A `apps/mobile/.env.local` can also set them — explicit environment variables win. |

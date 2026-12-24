@@ -100,3 +100,32 @@ describe('withAndroidBundleEnvInputs', () => {
     expect(once).toContain("k.startsWith('EXPO_PUBLIC_')");
   });
 });
+
+describe('withAndroidRepositoryHardening — autolinking exclusions', () => {
+  const { applyAutolinkingExclude, findImports } = require('../withAndroidRepositoryHardening');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const SETTINGS = "plugins {}\nexpoAutolinking.useExpoModules()\nrootProject.name = 'eChargeX'\n";
+
+  it('excludes JitPack-only modules before useExpoModules(), idempotently', () => {
+    const once = applyAutolinkingExclude(SETTINGS, ['expo-blur']);
+    expect(once).toMatch(/expoAutolinking\.exclude = \['expo-blur'\].*\nexpoAutolinking\.useExpoModules\(\)/);
+    expect(applyAutolinkingExclude(once, ['expo-blur'])).toBe(once);
+    expect(applyAutolinkingExclude(once, [])).toBe(SETTINGS);
+  });
+
+  it('detects app code importing an excluded module', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ecx-src-'));
+    const src = path.join(dir, 'src');
+    fs.mkdirSync(path.join(src, 'components'), { recursive: true });
+    fs.writeFileSync(path.join(src, 'components', 'Glass.tsx'), "import { BlurView } from 'expo-blur';\n");
+    fs.writeFileSync(path.join(src, 'ok.ts'), "import { Image } from 'expo-image';\n// expo-blur in a comment\n");
+    try {
+      expect(findImports(src, ['expo-blur'])).toEqual([path.join('src', 'components', 'Glass.tsx')]);
+      expect(findImports(src, [])).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -44,7 +44,9 @@ Variables exported in the shell/CI override `.env*` files.
 | `ECX_ANDROID_ABIS` | `arm64-v8a,armeabi-v7a` | plugins/withAndroidGradleProperties, build scripts | ABIs to compile |
 | `ECX_ANDROID_MINIFY` | off | app.config.ts → expo-build-properties | R8 + resource shrinking in release |
 | `ECX_ANDROID_ALLOW_CLEARTEXT` | off | app.config.ts | allow `http://` in release builds (LAN QA only) |
-| `ECX_ANDROID_ALLOW_JITPACK` | off | plugins/withAndroidRepositoryHardening | keep the JitPack Maven repo |
+| `ECX_ANDROID_ALLOW_JITPACK` | off | plugins/withAndroidRepositoryHardening | keep JitPack (template repo + RN `includeJitpackRepository`) and autolink JitPack-only modules (expo-blur) |
+| `RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED` | `true` (`false` if `ECX_MAVEN_CENTRAL_MIRROR` is set) | React Native Gradle plugin (build time) | put `repo.reactnative.dev` in front of Maven Central for RN artifacts (the host is needed either way, Central redirects there) |
+| `ECX_ANDROID_RN_MAVEN_MIRROR` | unset | plugins/withAndroidRepositoryHardening (prebuild) | `0`/`1` pins the above as the Gradle property `react.internal.reactNativeMavenMirrorEnabled` |
 | `ECX_GRADLE_JVMARGS` / `ECX_KOTLIN_JVMARGS` | `-Xmx6g -XX:MaxMetaspaceSize=1g …` / `-Xmx3g` | plugins/withAndroidGradleProperties | Gradle / Kotlin daemon memory |
 | `ECX_UPLOAD_STORE_FILE`, `ECX_UPLOAD_STORE_PASSWORD`, `ECX_UPLOAD_KEY_ALIAS`, `ECX_UPLOAD_KEY_PASSWORD` | unset → preview signing | plugins/withAndroidReleaseSigning (Gradle, at build time) | upload keystore |
 | `ECX_REQUIRE_RELEASE_SIGNING` | `false` (`true` for AAB / tag builds) | same | fail instead of debug-key signing |

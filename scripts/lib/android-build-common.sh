@@ -42,6 +42,8 @@ Environment (all optional):
                             upload keystore (absent → debug-keystore "preview" signing; APK only)
   ECX_REQUIRE_RELEASE_SIGNING=true   fail instead of falling back to preview signing
   ECX_MAVEN_CENTRAL_MIRROR  route Maven Central through your repository manager
+  RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED  true|false — React Native's repo.reactnative.dev CDN
+                            (default: true; false when ECX_MAVEN_CENTRAL_MIRROR is set)
   ECX_GRADLE_ARGS           extra Gradle arguments (e.g. "--max-workers=2 --offline")
   ECX_GRADLE_ATTEMPTS       re-run Gradle this many times on transient network errors (default: 3)
 EOF
@@ -119,6 +121,10 @@ ecx_gradle() {
     # `|| rc=$?` keeps errexit/ERR traps from aborting so transient failures can be retried.
     (cd "$ECX_ANDROID_DIR" && ./gradlew "${init_args[@]}" "$@" --continue --console=plain "${extra[@]}") 2>&1 | tee "$log" || rc=$?
     (( rc == 0 )) && return 0
+    if grep -q -E "status code 40[13]" "$log"; then
+      ecx_warn "a repository refused access (HTTP 401/403) — not retrying; check network allow-lists / credentials"
+      break
+    fi
     if (( i < attempts )) && grep -q -E "status code (429|5[0-9][0-9])|Could not (GET|HEAD|resolve)|was not found in any of the following sources|Read timed out|Connection reset|Remote host terminated" "$log"; then
       ecx_warn "transient dependency-download failure — retrying in $(( 20 * i ))s (downloaded artifacts are cached)"
       sleep $(( 20 * i ))
@@ -153,6 +159,12 @@ ecx_android_build() {
   [[ -n "${EXPO_PUBLIC_API_BASE_URL:-}" ]] && export EXPO_PUBLIC_API_BASE_URL
   [[ -n "${EXPO_PUBLIC_MAP_STYLE_URL:-}" ]] && export EXPO_PUBLIC_MAP_STYLE_URL
   export NODE_ENV=production EXPO_NO_TELEMETRY=1
+  # React Native's artifact CDN (repo.reactnative.dev). Maven Central 301-redirects the react-android /
+  # hermes-android AARs there anyway, so it must be reachable either directly (default) or through
+  # your repository manager: with ECX_MAVEN_CENTRAL_MIRROR set we skip the direct CDN by default.
+  if [[ -z "${RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED:-}" && -n "${ECX_MAVEN_CENTRAL_MIRROR:-}" ]]; then
+    export RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED=false
+  fi
   # Play Store bundles must never be debug-signed unless explicitly allowed.
   if [[ "$kind" == aab && ! "${ECX_ALLOW_PREVIEW_SIGNING:-}" =~ ^(1|true|yes)$ ]]; then
     export ECX_REQUIRE_RELEASE_SIGNING="${ECX_REQUIRE_RELEASE_SIGNING:-true}"

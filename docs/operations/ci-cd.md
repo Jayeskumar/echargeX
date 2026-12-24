@@ -40,6 +40,7 @@ Secrets / variables:
 | `EXPO_PUBLIC_API_BASE_URL` | variable | API URL for `http` builds |
 | `EXPO_PUBLIC_MAP_STYLE_URL` | variable | optional map style override |
 | `ECX_MAVEN_CENTRAL_MIRROR` | variable | optional Artifactory/Nexus proxy of Maven Central |
+| `RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED` | variable | optional `false` to skip RN's direct `repo.reactnative.dev` repository (it is still reached via Maven Central's redirect unless a repository manager is used) |
 
 Use GitHub **Environments** (e.g. `production` with required reviewers) if signing secrets should
 only be released after approval.

@@ -6,7 +6,8 @@
 # debug key, which is fine for internal QA but must not go to Google Play):
 #   ECX_UPLOAD_KEYSTORE_BASE64   base64 of the upload keystore (.jks)
 #   ECX_UPLOAD_STORE_PASSWORD, ECX_UPLOAD_KEY_ALIAS, ECX_UPLOAD_KEY_PASSWORD
-# Optional repository variables: EXPO_PUBLIC_API_BASE_URL, EXPO_PUBLIC_MAP_STYLE_URL, ECX_MAVEN_CENTRAL_MIRROR
+# Optional repository variables: EXPO_PUBLIC_API_BASE_URL, EXPO_PUBLIC_MAP_STYLE_URL, ECX_MAVEN_CENTRAL_MIRROR,
+#   RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED
 name: Android APK
 
 on:
@@ -49,6 +50,8 @@ jobs:
       EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
       EXPO_PUBLIC_MAP_STYLE_URL: ${{ vars.EXPO_PUBLIC_MAP_STYLE_URL }}
       ECX_MAVEN_CENTRAL_MIRROR: ${{ vars.ECX_MAVEN_CENTRAL_MIRROR }}
+      # React Native artifact CDN (repo.reactnative.dev); empty = RN default (enabled).
+      RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED: ${{ vars.RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED }}
       HAS_UPLOAD_KEY: ${{ secrets.ECX_UPLOAD_KEYSTORE_BASE64 != '' }}
       GRADLE_OPTS: -Dorg.gradle.daemon=false
     outputs:
@@ -105,6 +108,7 @@ jobs:
           [ -n "$EXPO_PUBLIC_API_BASE_URL" ] || unset EXPO_PUBLIC_API_BASE_URL
           [ -n "$EXPO_PUBLIC_MAP_STYLE_URL" ] || unset EXPO_PUBLIC_MAP_STYLE_URL
           [ -n "$ECX_MAVEN_CENTRAL_MIRROR" ] || unset ECX_MAVEN_CENTRAL_MIRROR
+          [ -n "$RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED" ] || unset RCT_REACT_NATIVE_MAVEN_MIRROR_ENABLED
           scripts/build-android-apk.sh
 
       - name: Upload APK
