@@ -58,10 +58,11 @@ export default function ExploreScreen() {
   const dismissPrimer = useExploreStore((s) => s.dismissPrimer);
   const dismissDenied = useExploreStore((s) => s.dismissDeniedBanner);
 
-  const [initialCenter] = useState<GeoPoint>(() => useLocationStore.getState().effectiveCenter);
+  const [initialCenter] = useState<GeoPoint>(
+    () => useExploreStore.getState().focusRequest?.center ?? useLocationStore.getState().effectiveCenter,
+  );
   const [searchCenter, setSearchCenter] = useState<GeoPoint>(initialCenter);
   const searchCenterRef = useRef(searchCenter);
-  searchCenterRef.current = searchCenter;
   /** Once the driver explicitly moves the search (search this area / city), GPS fixes stop re-centring it. */
   const userMovedSearch = useRef(false);
   const mapCenterRef = useRef<GeoPoint>(initialCenter);
@@ -69,31 +70,43 @@ export default function ExploreScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
+    searchCenterRef.current = searchCenter;
     useExploreStore.setState({ activeCenter: searchCenter });
   }, [searchCenter]);
 
   // First GPS fix (silent refresh or after the primer): centre the search on the driver.
-  const hadPosition = useRef(!!position);
-  useEffect(() => {
-    if (!position || hadPosition.current) return;
-    hadPosition.current = true;
-    if (userMovedSearch.current) return;
-    setSearchCenter(position);
-    mapRef.current?.flyTo(position, USER_ZOOM);
-  }, [position]);
+  const hadPosition = useRef(!!useLocationStore.getState().position);
+  useEffect(
+    () =>
+      useLocationStore.subscribe((s) => {
+        if (!s.position || hadPosition.current) return;
+        hadPosition.current = true;
+        if (userMovedSearch.current) return;
+        setSearchCenter(s.position);
+        mapRef.current?.flyTo(s.position, USER_ZOOM);
+      }),
+    [],
+  );
 
   // Focus requests from other screens (e.g. Search → city).
-  const focusRequest = useExploreStore((s) => s.focusRequest);
   useEffect(() => {
-    if (!focusRequest) return;
-    userMovedSearch.current = true;
-    setSearchCenter(focusRequest.center);
-    mapCenterRef.current = focusRequest.center;
-    setShowSearchArea(false);
-    setSelectedId(null);
-    mapRef.current?.flyTo(focusRequest.center, focusRequest.zoom ?? FOCUS_ZOOM);
-    useExploreStore.getState().clearFocus();
-  }, [focusRequest]);
+    if (useExploreStore.getState().focusRequest) {
+      // Already applied via initialCenter.
+      userMovedSearch.current = true;
+      useExploreStore.getState().clearFocus();
+    }
+    return useExploreStore.subscribe((s) => {
+      const req = s.focusRequest;
+      if (!req) return;
+      userMovedSearch.current = true;
+      setSearchCenter(req.center);
+      mapCenterRef.current = req.center;
+      setShowSearchArea(false);
+      setSelectedId(null);
+      mapRef.current?.flyTo(req.center, req.zoom ?? FOCUS_ZOOM);
+      useExploreStore.getState().clearFocus();
+    });
+  }, []);
 
   // ---- Search ------------------------------------------------------------------------------
   const query = useMemo(() => filtersToQuery(filters, searchCenter, { pageSize: EXPLORE_PAGE_SIZE }), [filters, searchCenter]);
@@ -122,10 +135,8 @@ export default function ExploreScreen() {
   }, [search.dataUpdatedAt]);
 
   // ---- Selection ---------------------------------------------------------------------------
+  // A selection that is no longer in the result set (e.g. filtered out) is simply not shown.
   const selected = useMemo(() => (selectedId ? (stations.find((s) => s.id === selectedId) ?? null) : null), [selectedId, stations]);
-  useEffect(() => {
-    if (selectedId && !search.isFetching && !selected) setSelectedId(null);
-  }, [selectedId, selected, search.isFetching]);
 
   // Android back closes the peek card before leaving the screen.
   useFocusEffect(
@@ -222,13 +233,22 @@ export default function ExploreScreen() {
     setFilters({ radiusKm: next });
   }, [filters, activeFilterCount, setFilters]);
 
-  const onRefresh = useCallback(() => {
+  const [refreshing, setRefreshing] = useState(false);
+  const { refetch } = search;
+  const onRefresh = useCallback(async () => {
     searchSource.current = 'refresh';
-    search.refetch();
-  }, [search]);
+    setRefreshing(true);
+    try {
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetch]);
 
   // ---- View mode ----------------------------------------------------------------------------
   const [mapMounted, setMapMounted] = useState(view === 'map');
+  // The view can also be switched from elsewhere (e.g. Search → city): mount the map lazily, once.
+  if (view === 'map' && !mapMounted) setMapMounted(true);
   const onChangeView = useCallback(
     (next: 'map' | 'list') => {
       analytics.track('view_mode_toggled', { to: next });
@@ -263,8 +283,8 @@ export default function ExploreScreen() {
           <StationMap
             ref={mapRef}
             stations={stations}
-            selectedId={selectedId}
-            initialCenter={initialCenter}
+            selectedId={selected?.id ?? null}
+            initialCenter={searchCenter}
             showUserLocation={permission.status === 'granted'}
             onSelectStation={onSelectStation}
             onRegionDidChange={onRegionDidChange}
@@ -282,7 +302,7 @@ export default function ExploreScreen() {
             radiusKm={filters.radiusKm}
             isLoading={search.isPending}
             error={search.isError && !search.data ? search.error : null}
-            isRefreshing={search.isRefetching && searchSource.current === 'refresh'}
+            isRefreshing={refreshing}
             onRefresh={onRefresh}
             sort={filters.sort}
             onSortChange={onSortChange}

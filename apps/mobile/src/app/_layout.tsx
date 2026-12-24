@@ -83,6 +83,9 @@ function RootNavigator() {
         <Stack.Screen name="(driver)" options={{ headerShown: false }} />
         <Stack.Screen name="vendor" options={{ headerShown: false }} />
         <Stack.Screen name="admin" options={{ headerShown: false }} />
+        <Stack.Screen name="filters" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="station/[id]/review" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="station/[id]/report" options={{ presentation: 'modal' }} />
       </Stack>
       <OfflineNotice />
       <ToastHost />

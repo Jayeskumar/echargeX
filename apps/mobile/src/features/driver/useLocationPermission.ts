@@ -14,7 +14,6 @@ export type OsPermissionStatus = 'unknown' | 'undetermined' | 'granted' | 'denie
  */
 export function useLocationPermission(): { status: OsPermissionStatus; canAskAgain: boolean; recheck: () => Promise<void> } {
   const [state, setState] = useState<{ status: OsPermissionStatus; canAskAgain: boolean }>({ status: 'unknown', canAskAgain: true });
-  const storePermission = useLocationStore((s) => s.permission);
 
   const recheck = useCallback(async () => {
     try {
@@ -30,18 +29,23 @@ export function useLocationPermission(): { status: OsPermissionStatus; canAskAga
   }, []);
 
   useEffect(() => {
+    // Async OS query: state is only set after the promise resolves (not synchronously in the effect).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     recheck();
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') recheck();
     });
-    return () => sub.remove();
+    // Keep in sync with prompts triggered elsewhere (requestAndLocate).
+    const unsubscribe = useLocationStore.subscribe((s, prev) => {
+      if (s.permission === prev.permission) return;
+      if (s.permission === 'granted') setState((cur) => (cur.status === 'granted' ? cur : { status: 'granted', canAskAgain: true }));
+      else if (s.permission === 'denied') recheck();
+    });
+    return () => {
+      sub.remove();
+      unsubscribe();
+    };
   }, [recheck]);
-
-  // Keep in sync with prompts triggered elsewhere (requestAndLocate).
-  useEffect(() => {
-    if (storePermission === 'granted') setState((s) => (s.status === 'granted' ? s : { status: 'granted', canAskAgain: true }));
-    else if (storePermission === 'denied') recheck();
-  }, [storePermission, recheck]);
 
   return { ...state, recheck };
 }

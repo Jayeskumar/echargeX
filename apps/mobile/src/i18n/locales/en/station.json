@@ -123,7 +123,11 @@
     "submit": "Post review",
     "submitted": "Thanks! Your review is live.",
     "failed": "Couldn't post your review",
-    "guidelines": "Keep it helpful and respectful. Reviews are public and shown with your first name."
+    "guidelines": "Keep it helpful and respectful. Reviews are public and shown with your first name.",
+    "updateTitle": "Update your review",
+    "updateSubmit": "Update review",
+    "updated": "Your review has been updated.",
+    "existingNote": "You reviewed this station {{time}}. Submitting again replaces your earlier review."
   },
   "report": {
     "title": "Report a problem",

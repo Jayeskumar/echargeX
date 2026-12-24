@@ -30,7 +30,7 @@ export default function SearchScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
   const insets = useSafeAreaInsets();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text.trim(), 300);
   const active = debounced.length >= MIN_QUERY;

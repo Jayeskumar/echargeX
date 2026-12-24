@@ -1,6 +1,6 @@
 import { ACCESS_TYPE_META, type AvailabilitySummary, type StationSearchResult, type Vendor } from '@echargex/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,7 +52,8 @@ export default function StationDetailsScreen() {
   const station = query.data;
   const vendor = useVendor(station?.vendorId).data;
   const favorites = useFavoriteToggle();
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }), [scrollY]);
 
   // station_viewed — once per station id.
   const tracked = useRef<string | null>(null);
@@ -129,7 +130,7 @@ export default function StationDetailsScreen() {
     body = (
       <Animated.ScrollView
         testID="station-details"
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + t.spacing.huge }}
         showsVerticalScrollIndicator={false}
