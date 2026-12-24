@@ -1,5 +1,5 @@
 import { getLocales } from 'expo-localization';
-import i18n from 'i18next';
+import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import account from './locales/en/account.json';
@@ -29,8 +29,8 @@ function detectLanguage(): string {
   }
 }
 
-if (!i18n.isInitialized) {
-  i18n.use(initReactI18next).init({
+if (!i18next.isInitialized) {
+  i18next.use(initReactI18next).init({
     resources,
     lng: detectLanguage(),
     fallbackLng: 'en',
@@ -41,4 +41,4 @@ if (!i18n.isInitialized) {
   });
 }
 
-export default i18n;
+export default i18next;

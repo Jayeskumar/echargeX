@@ -22,7 +22,6 @@ function write(level: LogLevel, scope: string, message: string, data?: unknown):
   if (buffer.length > MAX_ENTRIES) buffer.shift();
   if (__DEV__) {
     const line = `[${scope}] ${message}`;
-    // eslint-disable-next-line no-console
     (level === 'error' ? console.error : level === 'warn' ? console.warn : console.log)(line, data ?? '');
   }
   try {
