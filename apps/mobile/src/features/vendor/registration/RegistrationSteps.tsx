@@ -2,7 +2,7 @@ import { TERMS_VERSION } from '@echargex/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect } from 'react';
-import { Controller, useForm, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form';
+import { Controller, useForm, useWatch, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -116,7 +116,7 @@ function StepShell({
 export function BusinessStep({ index, stepTitles, initial, onNext, bindGetter, serverErrors, banner }: StepProps<BusinessValues>) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
-  const { control, handleSubmit, watch, getValues, setFocus, setError, trigger, formState } = useForm<BusinessValues>({
+  const { control, handleSubmit, getValues, setFocus, setError, trigger, formState } = useForm<BusinessValues>({
     resolver: zodResolver(businessSchema),
     defaultValues: initial,
     mode: 'onTouched',
@@ -126,9 +126,7 @@ export function BusinessStep({ index, stepTitles, initial, onNext, bindGetter, s
     bindGetter(() => getValues());
     return () => bindGetter(null);
   }, [bindGetter, getValues]);
-  const country = watch('country');
-  const name = watch('name');
-  const brandColor = watch('brandColor');
+  const [country, name, brandColor] = useWatch({ control, name: ['country', 'name', 'brandColor'] });
   const isIndia = country === 'IN';
   const taxLabel = countryOption(country).taxLabel;
 
@@ -329,7 +327,7 @@ export function ContactStep({ index, stepTitles, initial, onNext, onBack, bindGe
 // ---------------------------------------------------------------------------
 export function AccountStep({ index, stepTitles, initial, onNext, onBack, bindGetter, serverErrors }: StepProps<AccountValues>) {
   const { t: tr } = useTranslation('vendor');
-  const { control, handleSubmit, getValues, setFocus, setError, watch } = useForm<AccountValues>({
+  const { control, handleSubmit, getValues, setFocus, setError } = useForm<AccountValues>({
     resolver: zodResolver(accountSchema),
     defaultValues: initial,
     mode: 'onTouched',
@@ -339,7 +337,7 @@ export function AccountStep({ index, stepTitles, initial, onNext, onBack, bindGe
     bindGetter(() => getValues());
     return () => bindGetter(null);
   }, [bindGetter, getValues]);
-  const password = watch('password');
+  const password = useWatch({ control, name: 'password' });
 
   return (
     <StepShell

@@ -103,12 +103,17 @@ const isNonNegative = (v: string) => {
   return Number.isFinite(n) && n >= 0;
 };
 
-const optionalAmount = (max: number) =>
-  z
-    .string()
-    .trim()
-    .refine((v) => isBlank(v) || isNonNegative(v), vmsg('number'))
-    .refine((v) => isBlank(v) || parseDecimal(v) <= max, vmsg('maxValue', { max }));
+/** Decimal text field: one issue at most (required → number → max), so messages never stack. */
+const decimalField = ({ required, max }: { required: boolean; max?: number }) =>
+  z.string().superRefine((raw, ctx) => {
+    const v = raw.trim();
+    if (isBlank(v)) {
+      if (required) ctx.addIssue({ code: 'custom', message: vtext('required') });
+      return;
+    }
+    if (!isNonNegative(v)) ctx.addIssue({ code: 'custom', message: vtext('number') });
+    else if (max !== undefined && parseDecimal(v) > max) ctx.addIssue({ code: 'custom', message: vtext('maxValue', { max }) });
+  });
 
 export const connectorSchema = z
   .object({
@@ -116,22 +121,17 @@ export const connectorSchema = z
     evseId: z.string().optional(),
     type: z.enum(CONNECTOR_TYPES),
     powerType: z.enum(POWER_TYPES),
-    maxPowerKw: z.string().trim().min(1, vmsg('required')).refine(isNonNegative, vmsg('number')),
+    maxPowerKw: decimalField({ required: true }),
     currency: z.string().trim().toUpperCase().regex(CURRENCY_REGEX, vmsg('currency')),
-    pricePerKwh: z
-      .string()
-      .trim()
-      .min(1, vmsg('required'))
-      .refine(isNonNegative, vmsg('number'))
-      .refine((v) => parseDecimal(v) <= 1000, vmsg('maxValue', { max: 1000 })),
-    pricePerMinute: optionalAmount(100),
-    sessionFee: optionalAmount(10000),
-    idleFeePerMinute: optionalAmount(100),
+    pricePerKwh: decimalField({ required: true, max: 1000 }),
+    pricePerMinute: decimalField({ required: false, max: 100 }),
+    sessionFee: decimalField({ required: false, max: 10000 }),
+    idleFeePerMinute: decimalField({ required: false, max: 100 }),
     status: z.enum(CONNECTOR_STATUSES),
   })
   .superRefine((c, ctx) => {
     if (!CONNECTOR_META[c.type].powerTypes.includes(c.powerType)) {
-      ctx.addIssue({ code: 'custom', path: ['powerType'], message: vtext('powerTypeMismatch', { type: CONNECTOR_META[c.type].short }) });
+      ctx.addIssue({ code: 'custom', path: ['powerType'], message: vtext('powerTypeMismatch', { type: CONNECTOR_META[c.type].short ?? c.type }) });
     }
     const kw = parseDecimal(c.maxPowerKw);
     if (Number.isFinite(kw)) {

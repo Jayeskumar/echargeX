@@ -1,42 +1,25 @@
 import type { DailyMetric, VendorDashboard } from '@echargex/shared';
-import { format, parseISO } from 'date-fns';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useMyVendor, useVendorDashboard, useVendorIssues, useVendorReviews, useVendorStations } from '@/api/hooks/vendor';
-import { Avatar, Button, Card, EmptyState, ErrorState, Screen, SectionHeader, SegmentedControl, Skeleton, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ErrorState, Screen, SectionHeader, SegmentedControl, Skeleton, Text } from '@/components/ui';
 import { useSessionStore } from '@/stores/session';
 import { useTheme } from '@/theme';
 import { formatCurrency, formatRating } from '@/utils/format';
 
-import { BarChart, type BarDatum } from '../components/BarChart';
+import { BarChart } from '../components/BarChart';
 import { IssueRow } from '../components/IssueRow';
 import { KpiTile } from '../components/KpiTile';
 import { ReviewCard } from '../components/ReviewCard';
 import { StatusBreakdownBar } from '../components/StatusBreakdownBar';
 import { VendorStatusBadge } from '../components/VendorStatusBadge';
+import { toBarData } from './chartData';
 import { buildStationLookup, formatCompact, formatDecimal, formatInt, greetingKey } from '../format';
 
 type Metric = 'sessions' | 'energy' | 'revenue';
-
-export function toBarData(series: DailyMetric[]): BarDatum[] {
-  return series.map((d) => {
-    let date: Date | null = null;
-    try {
-      date = parseISO(d.date);
-    } catch {
-      date = null;
-    }
-    const valid = date && !Number.isNaN(date.getTime());
-    return {
-      label: valid ? format(date!, 'EEE') : d.date.slice(5),
-      longLabel: valid ? format(date!, 'EEEE d MMM') : d.date,
-      value: d.value,
-    };
-  });
-}
 
 const sum = (s: DailyMetric[]) => s.reduce((a, d) => a + d.value, 0);
 
@@ -102,6 +85,17 @@ export function VendorDashboardScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        {vendor.data?.status === 'PENDING' ? (
+          <Banner
+            tone="warning"
+            icon="clock-outline"
+            title={tr('dashboard.pendingTitle')}
+            message={tr('dashboard.pendingBody')}
+            actionLabel={tr('dashboard.pendingAction')}
+            onAction={() => router.push('/vendor/pending')}
+          />
+        ) : null}
 
         {dashboard.isPending ? (
           <DashboardSkeleton />

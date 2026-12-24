@@ -212,6 +212,14 @@ function VerificationStatusContent({ vendor, refreshing, onRefresh }: { vendor: 
         ) : null}
 
         <View style={{ gap: t.spacing.sm }}>
+          {isPending ? (
+            <Button
+              testID="start-drafting"
+              title={tr('pending.startDrafting')}
+              leftIcon="ev-station"
+              onPress={() => router.replace('/vendor')}
+            />
+          ) : null}
           {vendor.status === 'REJECTED' ? (
             <Button
               title={tr('pending.updateDetails')}

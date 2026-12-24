@@ -7,11 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useVendorStations } from '@/api/hooks/vendor';
 import { images } from '@/assets/images';
-import { Button, EmptyState, ErrorState, IconButton, SkeletonListItem, Text, TextField } from '@/components/ui';
+import { Banner, Button, EmptyState, ErrorState, IconButton, SkeletonListItem, Text, TextField } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { ChoiceChips } from '../components/FormBits';
 import { StationRow } from '../components/StationRow';
+import { useVendorAccess } from '../useVendorAccess';
 
 type Filter = 'ALL' | 'PUBLISHED' | 'DRAFT';
 
@@ -32,6 +33,7 @@ export function VendorStationsScreen() {
   const insets = useSafeAreaInsets();
   const { t: tr } = useTranslation('vendor');
   const stations = useVendorStations();
+  const access = useVendorAccess();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('ALL');
   const all = stations.data;
@@ -56,6 +58,7 @@ export function VendorStationsScreen() {
         </View>
         <IconButton icon="plus" variant="tonal" accessibilityLabel={tr('stations.add')} onPress={add} testID="stations-add-header" />
       </View>
+      {access.isPending ? <Banner tone="warning" icon="clock-outline" message={tr('stations.pendingBanner')} /> : null}
       {counts.ALL > 0 ? (
         <>
           <TextField

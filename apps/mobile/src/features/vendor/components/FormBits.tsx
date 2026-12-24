@@ -171,12 +171,14 @@ export function SwitchRow({
   description,
   value,
   onChange,
+  disabled,
   testID,
 }: {
   label: string;
   description?: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
@@ -193,6 +195,7 @@ export function SwitchRow({
       <Switch
         testID={testID}
         value={value}
+        disabled={disabled}
         onValueChange={(v) => {
           haptics.selection();
           onChange(v);

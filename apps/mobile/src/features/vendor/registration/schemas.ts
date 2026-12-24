@@ -137,3 +137,26 @@ export function toRegisterVendorRequest(data: RegistrationData): RegisterVendorR
     acceptedTermsVersion: TERMS_VERSION,
   };
 }
+
+export type StepErrors = Partial<Record<'business' | 'contact' | 'account', Record<string, string>>>;
+
+/** Maps API field paths (RegisterVendorRequest) to the wizard step + field that owns them. */
+export function mapRegistrationFieldErrors(errors: { field: string; message: string }[]): { stepErrors: StepErrors; firstStep: number | null; unmapped: string[] } {
+  const stepErrors: StepErrors = {};
+  const unmapped: string[] = [];
+  let firstStep: number | null = null;
+  const put = (step: 'business' | 'contact' | 'account', field: string, message: string) => {
+    stepErrors[step] = { ...(stepErrors[step] ?? {}), [field]: message };
+    const idx = REGISTRATION_STEPS.indexOf(step);
+    firstStep = firstStep === null ? idx : Math.min(firstStep, idx);
+  };
+  for (const { field, message } of errors) {
+    const f = field.replace(/\[(\d+)\]/g, '.$1');
+    if (f.startsWith('admin.')) put('account', f.slice('admin.'.length), message);
+    else if (f.startsWith('company.address.')) put('contact', f.slice('company.address.'.length), message);
+    else if (f === 'company.supportEmail' || f === 'company.supportPhone') put('contact', f.slice('company.'.length), message);
+    else if (f.startsWith('company.')) put('business', f.slice('company.'.length), message);
+    else unmapped.push(message);
+  }
+  return { stepErrors, firstStep, unmapped };
+}

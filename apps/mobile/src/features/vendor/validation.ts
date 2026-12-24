@@ -14,10 +14,11 @@ const IN_PIN_REGEX = /^[1-9]\d{5}$/;
 const GENERIC_POSTAL_REGEX = /^[A-Z0-9][A-Z0-9 -]{1,9}$/i;
 
 /** Translate a vendor-namespace validation message lazily (zod evaluates `error` at parse time). */
-export const vmsg = (key: string, opts?: Record<string, unknown>) => ({
-  error: () => i18n.t(`vendor:validation.${key}`, opts),
+export const vtext = (key: string, opts: Record<string, string | number> = {}): string =>
+  String(i18n.t(`vendor:validation.${key}`, { ...opts }));
+export const vmsg = (key: string, opts: Record<string, string | number> = {}) => ({
+  error: () => vtext(key, opts),
 });
-export const vtext = (key: string, opts?: Record<string, unknown>): string => i18n.t(`vendor:validation.${key}`, opts);
 
 export function normalizeTaxId(taxId: string): string {
   return taxId.replace(/\s+/g, '').toUpperCase();

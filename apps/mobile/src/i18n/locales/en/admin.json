@@ -1,1 +1,102 @@
-{}
+{
+  "console": {
+    "title": "Admin console",
+    "subtitle": "Verify charge-point operators and monitor the eChargeX network.",
+    "signOut": "Sign out",
+    "statsError": "Couldn't load platform stats",
+    "queueTitle": "Vendor verification",
+    "filterAll": "All",
+    "filter": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended"
+    },
+    "registered": "Registered {{date}}",
+    "stations_one": "{{count}} station",
+    "stations_other": "{{count}} stations",
+    "rowA11y": "{{name}}, {{legalName}}, status {{status}}, {{count}} stations",
+    "rowHint": "Opens vendor details and verification actions",
+    "emptyPendingTitle": "Queue is clear",
+    "emptyPendingBody": "No vendors are waiting for verification.",
+    "emptyTitle": "No vendors",
+    "emptyBody": "No vendors match this filter."
+  },
+  "stats": {
+    "pending": "Awaiting verification",
+    "pendingCaption": "Tap to review",
+    "approved": "Verified vendors",
+    "stations": "Stations published",
+    "stationsCaption": "published / total",
+    "connectors": "Connectors",
+    "drivers": "Drivers",
+    "openIssues": "Open issues"
+  },
+  "detail": {
+    "title": "Vendor",
+    "loading": "Loading vendor…",
+    "notFoundTitle": "Vendor not found",
+    "notFound": "This vendor doesn't exist or was removed.",
+    "reason": "Status reason",
+    "gstinInvalid": "The GSTIN doesn't match the official format. Verify it before approving.",
+    "business": "Business",
+    "legalName": "Legal name",
+    "website": "Website",
+    "brandColor": "Brand colour",
+    "ocpiPartyId": "OCPI party ID",
+    "registered": "Registered",
+    "updated": "Last updated",
+    "contact": "Contact",
+    "supportEmail": "Support email",
+    "supportPhone": "Support phone",
+    "address": "Address",
+    "email": "Email",
+    "call": "Call",
+    "network": "Network",
+    "stations": "Stations",
+    "rating": "Rating",
+    "moderation": "Verification",
+    "hint": {
+      "PENDING": "Check the legal name, tax ID and address against official records.",
+      "APPROVED": "Verified. Suspend only for policy or compliance violations.",
+      "REJECTED": "Rejected. Approve if the vendor has corrected their details.",
+      "SUSPENDED": "Suspended — stations are hidden from drivers."
+    },
+    "actions": {
+      "approve": "Approve vendor",
+      "reject": "Reject application",
+      "suspend": "Suspend vendor",
+      "reinstate": "Reinstate vendor"
+    },
+    "confirm": {
+      "approveTitle": "Approve {{name}}?",
+      "approveBody": "The vendor can publish stations, push live status and create API keys.",
+      "reinstateTitle": "Reinstate {{name}}?",
+      "reinstateBody": "Their published stations become visible to drivers again."
+    },
+    "rejectTitle": "Reject {{name}}?",
+    "rejectBody": "Tell the vendor what to fix. They'll see this reason and can resubmit.",
+    "suspendTitle": "Suspend {{name}}?",
+    "suspendBody": "All their stations are hidden from drivers until reinstated. The vendor sees this reason.",
+    "toast": {
+      "approve": "{{name}} approved.",
+      "reject": "{{name}} rejected.",
+      "suspend": "{{name}} suspended.",
+      "reinstate": "{{name}} reinstated."
+    }
+  },
+  "reason": {
+    "label": "Reason",
+    "placeholder": "Explain the decision…",
+    "helper": "Shared with the vendor.",
+    "required": "A reason is required.",
+    "tooShort": "Please give a bit more detail (at least {{min}} characters).",
+    "cancel": "Cancel",
+    "suggest": {
+      "gstinMismatch": "GSTIN does not match the registered legal name.",
+      "incomplete": "Registered address is incomplete or could not be verified.",
+      "kycExpired": "KYC documents have expired. Please upload current documents.",
+      "complaints": "Repeated driver complaints about inaccurate live status."
+    }
+  }
+}
