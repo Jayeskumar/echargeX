@@ -190,7 +190,7 @@ export default function SettingsScreen() {
           <ListItem
             icon="history"
             title={tr('settings.search.title')}
-            subtitle={recentSearches.length ? tr('settings.search.count', { count: recentSearches.length }) : tr('settings.search.empty')}
+            subtitle={recentSearches.length ? tr('settings.search.count', { n: recentSearches.length }) : tr('settings.search.empty')}
             onPress={onClearSearches}
             disabled={recentSearches.length === 0}
             chevron={false}

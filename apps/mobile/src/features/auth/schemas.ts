@@ -96,14 +96,14 @@ const emailField = (t: Translate) =>
   z
     .string()
     .trim()
-    .min(1, t('validation.emailRequired'))
+    .min(1, { error: t('validation.emailRequired'), abort: true })
     .max(254, t('validation.emailInvalid'))
     .regex(EMAIL_RE, t('validation.emailInvalid'));
 
 const passwordPolicyField = (t: Translate) =>
   z
     .string()
-    .min(PASSWORD_MIN_LENGTH, t('validation.passwordMin', { count: PASSWORD_MIN_LENGTH }))
+    .min(PASSWORD_MIN_LENGTH, t('validation.passwordMin', { min: PASSWORD_MIN_LENGTH }))
     .max(128, t('validation.passwordMax'))
     .regex(/[A-Za-z]/, t('validation.passwordLetter'))
     .regex(/\d/, t('validation.passwordDigit'));
@@ -124,7 +124,7 @@ export function createSignUpSchema(t: Translate = identity) {
         .string()
         .trim()
         .min(2, t('validation.nameMin'))
-        .max(NAME_MAX_LENGTH, t('validation.nameMax', { count: NAME_MAX_LENGTH })),
+        .max(NAME_MAX_LENGTH, t('validation.nameMax', { max: NAME_MAX_LENGTH })),
       email: emailField(t),
       phone: z
         .string()

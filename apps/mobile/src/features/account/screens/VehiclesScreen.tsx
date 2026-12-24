@@ -106,7 +106,7 @@ function VehiclesList() {
             <Text variant="callout" color="textMuted">
               {tr('vehicles.intro')}
             </Text>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <EmptyState

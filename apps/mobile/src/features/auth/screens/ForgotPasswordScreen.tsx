@@ -14,6 +14,7 @@ import { haptics } from '@/services/haptics';
 import { useTheme } from '@/theme';
 
 import { AuthHeader } from '../components/AuthHeader';
+import { applyServerFieldErrors } from '../formErrors';
 import { createForgotPasswordSchema, type ForgotPasswordValues } from '../schemas';
 
 export default function ForgotPasswordScreen() {
@@ -24,7 +25,7 @@ export default function ForgotPasswordScreen() {
   const schema = useMemo(() => createForgotPasswordSchema((key, options) => (options ? tr(key, options) : tr(key))), [tr]);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const { control, handleSubmit, getValues } = useForm<ForgotPasswordValues>({
+  const { control, handleSubmit, getValues, setError } = useForm<ForgotPasswordValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: typeof params.email === 'string' ? params.email : '' },
   });
@@ -35,6 +36,10 @@ export default function ForgotPasswordScreen() {
     try {
       await reset.mutateAsync(normalized);
     } catch (e) {
+      if (applyServerFieldErrors(e, setError, ['email'])) {
+        haptics.error();
+        return;
+      }
       // Only surface transport problems. Any "not found" style answer is treated as success
       // so the screen never reveals whether an account exists (no account enumeration).
       if (isApiError(e) && (e.isNetworkError || e.code === 'RATE_LIMITED' || e.code === 'INTERNAL')) {
@@ -59,7 +64,7 @@ export default function ForgotPasswordScreen() {
             title={tr('forgot.sentTitle')}
             message={tr('forgot.sentMessage', { email: sentTo })}
             actionLabel={tr('forgot.backToSignIn')}
-            onAction={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/sign-in', params: { email: sentTo } }))}
+            onAction={() => router.dismissTo({ pathname: '/sign-in', params: { email: sentTo } })}
             secondaryActionLabel={tr('forgot.tryAgain')}
             onSecondaryAction={() => {
               reset.reset();
@@ -95,7 +100,7 @@ export default function ForgotPasswordScreen() {
           autoFocus={!getValues('email')}
         />
         <Button title={tr('forgot.submit')} size="lg" loading={reset.isPending} onPress={() => onSubmit()} fullWidth />
-        <Button title={tr('forgot.backToSignIn')} variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} fullWidth />
+        <Button title={tr('forgot.backToSignIn')} variant="ghost" onPress={() => router.dismissTo('/sign-in')} fullWidth />
       </View>
     </Screen>
   );

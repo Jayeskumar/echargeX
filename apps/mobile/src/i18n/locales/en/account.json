@@ -1,1 +1,355 @@
-{}
+{
+  "demoBadge": "Demo mode",
+  "versionLine": "eChargeX {{version}} · {{variant}}",
+  "comingSoon": "Coming soon",
+  "roles": {
+    "DRIVER": "Driver",
+    "VENDOR_ADMIN": "Charging operator",
+    "PLATFORM_ADMIN": "Platform admin"
+  },
+  "gate": {
+    "title": "Sign in to continue",
+    "message": "Create a free account or sign in to manage your profile.",
+    "signIn": "Sign in",
+    "signUp": "Create account"
+  },
+  "links": {
+    "openFailed": "Couldn't open the link. Please try again.",
+    "mailCopied": "No email app found — {{email}} copied to clipboard."
+  },
+  "profile": {
+    "title": "Profile",
+    "headerA11y": "{{name}}, {{email}}, {{role}}",
+    "editHint": "Opens edit profile",
+    "sections": {
+      "account": "Account",
+      "app": "App"
+    },
+    "items": {
+      "vehicles": "My vehicles",
+      "editProfile": "Edit profile",
+      "settings": "Settings",
+      "help": "Help & support",
+      "about": "About eChargeX",
+      "legal": "Privacy & legal"
+    },
+    "primaryVehicle": "Primary: {{name}}",
+    "vehicleCount": "Vehicles saved: {{n}}",
+    "noVehicle": "Add your EV to see compatible chargers",
+    "helpSubject": "eChargeX support request",
+    "helpBody": "\n\n---\nApp version: {{version}} ({{variant}})\nUser: {{userId}}",
+    "vendorDashboard": "Go to vendor dashboard",
+    "adminConsole": "Open admin console",
+    "vendorCta": {
+      "title": "Own charging stations? List them on eChargeX",
+      "body": "Reach every EV driver, update live status and manage reviews — free to get started.",
+      "hint": "Starts charging operator registration"
+    },
+    "guest": {
+      "title": "Get more from eChargeX",
+      "subtitle": "Browsing is free without an account. Sign in to unlock:",
+      "benefits": {
+        "favourites": {
+          "title": "Favourite stations",
+          "body": "Save the chargers you use and see live availability at a glance."
+        },
+        "vehicle": {
+          "title": "Fits my vehicle",
+          "body": "Add your EV once and we'll filter for compatible connectors."
+        },
+        "reviews": {
+          "title": "Reviews & reports",
+          "body": "Rate stations and report problems to help other drivers."
+        }
+      },
+      "signIn": "Sign in",
+      "signUp": "Create a free account"
+    },
+    "signOut": "Sign out",
+    "signOutTitle": "Sign out?",
+    "signOutMessage": "You can keep browsing chargers as a guest. Your favourites and vehicles stay saved in your account.",
+    "signedOut": "You've been signed out"
+  },
+  "editProfile": {
+    "title": "Edit profile",
+    "name": "Full name",
+    "email": "Email",
+    "emailHelper": "Your sign-in email can't be changed here. Contact support if you need to update it.",
+    "phone": "Mobile number (optional)",
+    "phoneHelper": "Used only for account recovery and station operators' support follow-ups.",
+    "saved": "Profile updated",
+    "validation": {
+      "nameMin": "Enter your full name",
+      "nameMax": "Use {{max}} characters or fewer",
+      "phoneInvalid": "Enter a valid mobile number"
+    }
+  },
+  "vehicles": {
+    "title": "My vehicles",
+    "gate": "Sign in to save your EVs and filter chargers that fit them.",
+    "intro": "Your primary vehicle's connectors are used for the \"Fits my vehicle\" filter.",
+    "emptyTitle": "No vehicles yet",
+    "emptyMessage": "Add your EV to instantly filter chargers with compatible connectors.",
+    "add": "Add vehicle",
+    "primary": "Primary",
+    "makePrimary": "Make primary",
+    "primarySet": "{{name}} is now your primary vehicle",
+    "battery": "{{kwh}} kWh",
+    "editHint": "Opens the vehicle to edit",
+    "remove": "Remove vehicle",
+    "removing": "Removing…",
+    "removeA11y": "Remove {{name}}",
+    "removeTitle": "Remove vehicle?",
+    "removeMessage": "{{name}} will be removed from your garage.",
+    "removePrimaryMessage": "{{name}} is your primary vehicle. Your next vehicle (if any) becomes primary.",
+    "removed": "Vehicle removed"
+  },
+  "vehicleForm": {
+    "addTitle": "Add vehicle",
+    "editTitle": "Edit vehicle",
+    "save": "Save vehicle",
+    "added": "{{name}} added",
+    "updated": "Vehicle updated",
+    "notFoundTitle": "Vehicle not found",
+    "notFoundMessage": "It may have been removed on another device.",
+    "quickPick": "Popular in India",
+    "quickPickHint": "Pick a model to pre-fill battery size and connectors. You can edit everything.",
+    "suggestions": "Matching models",
+    "useSuggestion": "Use {{name}}",
+    "make": "Make",
+    "makePlaceholder": "e.g. Tata",
+    "model": "Model",
+    "modelPlaceholder": "e.g. Nexon EV",
+    "nickname": "Nickname (optional)",
+    "nicknamePlaceholder": "e.g. Daily commuter",
+    "nicknameHelper": "Shown instead of make and model.",
+    "battery": "Battery capacity (optional)",
+    "batteryPlaceholder": "e.g. 45",
+    "connectors": "Connector types",
+    "connectorsHelper": "Select every plug your vehicle can charge with.",
+    "connectorGroups": {
+      "dc": "DC fast charging",
+      "ac": "AC charging"
+    },
+    "primary": "Primary vehicle",
+    "primaryHelper": "Your primary vehicle drives the \"Fits my vehicle\" filter.",
+    "primaryLockedFirst": "Your first vehicle is always your primary vehicle.",
+    "primaryLockedCurrent": "To change this, make another vehicle primary.",
+    "validation": {
+      "makeRequired": "Enter the make",
+      "modelRequired": "Enter the model",
+      "tooLong": "That's too long",
+      "nicknameMax": "Use 30 characters or fewer",
+      "battery": "Enter a battery size between 0 and {{max}} kWh",
+      "connectorsRequired": "Select at least one connector type"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": {
+      "title": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "units": {
+      "title": "Distance units",
+      "km": "Kilometres",
+      "mi": "Miles"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "footer": "Location is used only while the app is open, to find nearby chargers. It's never sold or shared with operators.",
+      "legal": "Privacy & legal"
+    },
+    "location": {
+      "title": "Location access",
+      "status": {
+        "granted": "Allowed",
+        "denied": "Off",
+        "undetermined": "Not set",
+        "unknown": "Unknown"
+      },
+      "grantedHint": "Manage in system settings",
+      "askHint": "Tap to allow nearby charger search",
+      "deniedHint": "Open system settings to allow",
+      "openFailed": "Couldn't open system settings"
+    },
+    "search": {
+      "title": "Clear recent searches",
+      "count": "Searches saved: {{n}}",
+      "empty": "No recent searches",
+      "clear": "Clear",
+      "confirmTitle": "Clear recent searches?",
+      "confirmMessage": "Your search history on this device will be removed.",
+      "cleared": "Recent searches cleared"
+    },
+    "general": {
+      "title": "General"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Availability alerts for your favourite stations"
+    },
+    "language": {
+      "title": "Language",
+      "subtitle": "More languages coming soon",
+      "english": "English"
+    },
+    "demo": {
+      "title": "Demo",
+      "footer": "Restores the sample stations, operators and demo accounts. Changes you made in demo mode are lost.",
+      "reset": "Reset demo data",
+      "resetting": "Resetting demo data…",
+      "confirmTitle": "Reset demo data?",
+      "confirmMessage": "All demo data on this device returns to its original state.",
+      "done": "Demo data has been reset"
+    },
+    "support": {
+      "title": "Support",
+      "diagnostics": "Diagnostics",
+      "diagnosticsHint": "Version, environment and recent logs"
+    },
+    "delete": {
+      "section": "Danger zone",
+      "title": "Delete account",
+      "deleting": "Deleting account…",
+      "footer": "Permanently deletes your profile, vehicles, favourites and reviews. This can't be undone.",
+      "confirmTitle": "Delete your account?",
+      "confirmMessage": "Your profile, vehicles, favourites and reviews will be permanently deleted. Erasure from our systems completes within 30 days.",
+      "continue": "Continue",
+      "finalTitle": "Are you absolutely sure?",
+      "finalMessage": "This is permanent. You'll be signed out and won't be able to recover your account.",
+      "confirm": "Delete permanently",
+      "keep": "Keep my account",
+      "done": "Your account has been deleted",
+      "blockedTitle": "Contact support to delete",
+      "blockedVendor": "You manage a charging operator account. To protect your stations and customers, please contact support to transfer ownership before deleting.",
+      "blockedAdmin": "Platform admin accounts can only be removed by support.",
+      "contactSupport": "Contact support",
+      "supportSubject": "Account deletion request"
+    }
+  },
+  "about": {
+    "title": "About",
+    "tagline": "Every charger. One app.",
+    "version": "Version {{version}}",
+    "apiMock": "Demo data",
+    "apiHttp": "Live API",
+    "missionTitle": "Our mission",
+    "mission": "EV drivers shouldn't need a different app for every charging network. eChargeX brings stations from every operator into one trusted, open map — so charging is as simple as refuelling.",
+    "pillars": [
+      "Cross-vendor: any operator can list stations",
+      "Trustworthy: verified operators and live connector status",
+      "Open: built on open map data and open standards (OCPI-aligned)"
+    ],
+    "openSourceTitle": "Open source & data",
+    "openSourceFooter": "Thank you to the open-source community. Full licence texts are available at each project's website.",
+    "openSource": {
+      "maplibre": {
+        "title": "MapLibre Native",
+        "subtitle": "Map rendering · BSD-2-Clause"
+      },
+      "openfreemap": {
+        "title": "OpenFreeMap",
+        "subtitle": "Free vector map tiles"
+      },
+      "osm": {
+        "title": "OpenStreetMap",
+        "subtitle": "Map data © OpenStreetMap contributors · ODbL"
+      },
+      "expo": {
+        "title": "Expo & React Native",
+        "subtitle": "App framework · MIT"
+      },
+      "mdi": {
+        "title": "Material Design Icons",
+        "subtitle": "Icons · Apache-2.0"
+      }
+    },
+    "copyright": "© {{year}} eChargeX. All rights reserved."
+  },
+  "legal": {
+    "title": "Privacy & legal",
+    "documents": "Documents",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "opensInBrowser": "Opens in browser",
+    "dpdp": {
+      "eyebrow": "DPDP Act, 2023",
+      "title": "Your data, in plain language",
+      "intro": "eChargeX processes personal data in line with India's Digital Personal Data Protection Act, 2023. We collect only what we need to run the service.",
+      "collectTitle": "What we collect and why",
+      "data": {
+        "account": {
+          "title": "Account details",
+          "body": "Name, email and optional phone — to sign you in and support you."
+        },
+        "vehicles": {
+          "title": "Vehicles",
+          "body": "Make, model and connectors — to show compatible chargers."
+        },
+        "activity": {
+          "title": "Favourites, reviews and reports",
+          "body": "To personalise your experience and keep station information accurate."
+        },
+        "location": {
+          "title": "Location (while using the app)",
+          "body": "To find chargers near you. Precise location isn't stored on our servers."
+        },
+        "diagnostics": {
+          "title": "Diagnostics",
+          "body": "Anonymous app events and error logs, to fix bugs and improve reliability."
+        }
+      },
+      "rightsTitle": "Your rights",
+      "rights": {
+        "access": "Access a summary of your personal data",
+        "correction": "Correct or update your details (Edit profile)",
+        "erasure": "Erase your data (Settings → Delete account)",
+        "withdraw": "Withdraw consent at any time, e.g. turn off location",
+        "grievance": "Raise a grievance with our Grievance Officer"
+      },
+      "noSale": "We never sell your personal data. Station operators don't receive your contact details."
+    },
+    "yourData": "Your data",
+    "yourDataFooter": "Requests are answered within 30 days. You can also write to {{email}}.",
+    "requestData": "Request my data",
+    "requestDataSubject": "Data access request (DPDP Act)",
+    "requestDataBody": "Please send me a summary of the personal data eChargeX holds about me.\n\nAccount reference: {{userId}}",
+    "grievance": "Contact the Grievance Officer",
+    "grievanceSubject": "Grievance (DPDP Act)",
+    "lastUpdated": "Summary last updated 1 December 2026"
+  },
+  "diagnostics": {
+    "title": "Diagnostics",
+    "environment": "Environment",
+    "info": {
+      "version": "App version",
+      "variant": "Build variant",
+      "apiMode": "API mode",
+      "apiModeMock": "mock (demo)",
+      "baseUrl": "API base URL",
+      "onDevice": "On-device demo backend",
+      "mapStyle": "Map style",
+      "platform": "Platform",
+      "device": "Device",
+      "appId": "Application ID",
+      "language": "Language",
+      "theme": "Theme",
+      "role": "Signed-in role"
+    },
+    "copyReport": "Copy report",
+    "reportCopied": "Diagnostics report copied",
+    "copyFailed": "Couldn't copy to clipboard",
+    "copyLineHint": "Long press to copy this log line",
+    "refresh": "Refresh",
+    "clearLogs": "Clear logs",
+    "logsTitle": "Recent logs ({{n}})",
+    "noLogs": "No log entries yet",
+    "resetOnboarding": "Reset onboarding",
+    "resetOnboardingHint": "Show the welcome tour on next launch",
+    "resetOnboardingTitle": "Reset onboarding?",
+    "resetOnboardingMessage": "The welcome tour will be shown again now."
+  }
+}

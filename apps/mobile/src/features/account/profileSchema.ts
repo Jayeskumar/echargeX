@@ -11,7 +11,7 @@ export function createProfileSchema(t: Translate = identity) {
       .string()
       .trim()
       .min(2, t('editProfile.validation.nameMin'))
-      .max(NAME_MAX_LENGTH, t('editProfile.validation.nameMax', { count: NAME_MAX_LENGTH })),
+      .max(NAME_MAX_LENGTH, t('editProfile.validation.nameMax', { max: NAME_MAX_LENGTH })),
     phone: z
       .string()
       .trim()

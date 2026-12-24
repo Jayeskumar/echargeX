@@ -17,10 +17,11 @@ import { useTheme } from '@/theme';
 import { AuthHeader } from '../components/AuthHeader';
 import { Checkbox } from '../components/Checkbox';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
+import { applyServerFieldErrors } from '../formErrors';
 import { safeRedirect } from '../redirect';
 import { createSignUpSchema, toRegisterRequest, type SignUpValues } from '../schemas';
 
-const FIELDS: (keyof SignUpValues)[] = ['name', 'email', 'phone', 'password', 'confirmPassword'];
+const FIELDS = ['name', 'email', 'phone', 'password'] as const;
 
 export default function SignUpScreen() {
   const t = useTheme();
@@ -30,7 +31,7 @@ export default function SignUpScreen() {
   const register = useRegisterDriver();
   const schema = useMemo(() => createSignUpSchema((key, options) => (options ? tr(key, options) : tr(key))), [tr]);
 
-  const { control, handleSubmit, setFocus, setError } = useForm<SignUpValues>({
+  const { control, handleSubmit, setFocus, setError, getValues } = useForm<SignUpValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', email: '', phone: '', password: '', confirmPassword: '', acceptTerms: false },
     mode: 'onTouched',
@@ -46,10 +47,7 @@ export default function SignUpScreen() {
       router.replace(redirect ?? '/');
     } catch (e) {
       haptics.error();
-      // Map server-side field errors (e.g. duplicate email) back onto the form.
-      for (const fe of isApiError(e) ? e.fieldErrors : []) {
-        if ((FIELDS as string[]).includes(fe.field)) setError(fe.field as keyof SignUpValues, { message: fe.message });
-      }
+      applyServerFieldErrors(e, setError, FIELDS);
     }
   });
 
@@ -68,7 +66,7 @@ export default function SignUpScreen() {
             icon="alert-circle-outline"
             message={conflict ? tr('signUp.conflict') : getErrorMessage(register.error)}
             actionLabel={conflict ? tr('signUp.goToSignIn') : undefined}
-            onAction={conflict ? () => router.replace('/sign-in') : undefined}
+            onAction={conflict ? () => router.dismissTo({ pathname: '/sign-in', params: { email: getValues('email').trim(), ...(redirect ? { redirect } : {}) } }) : undefined}
           />
         ) : null}
 
@@ -184,7 +182,7 @@ export default function SignUpScreen() {
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={tr('signUp.haveAccount')}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))}
+          onPress={() => router.dismissTo(redirect ? { pathname: '/sign-in', params: { redirect } } : '/sign-in')}
           style={{ minHeight: t.layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
         >
           <Text variant="callout" color="textMuted">

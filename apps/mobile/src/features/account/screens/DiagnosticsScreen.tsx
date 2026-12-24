@@ -121,7 +121,7 @@ export default function DiagnosticsScreen() {
       </ListSection>
 
       <Text variant="overline" color="textMuted" style={{ paddingHorizontal: t.spacing.xs }}>
-        {tr('diagnostics.logsTitle', { count: entries.length })}
+        {tr('diagnostics.logsTitle', { n: entries.length })}
       </Text>
     </View>
   );

@@ -1,5 +1,5 @@
 import type { UserRole } from '@echargex/shared';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -96,7 +96,6 @@ export default function ProfileScreen() {
   if (!signedIn || !user) {
     return (
       <Screen testID="profile-guest">
-        <Stack.Screen options={{ title: tr('profile.title') }} />
         <View style={{ width: '100%', maxWidth: t.layout.maxContentWidth, alignSelf: 'center', gap: t.spacing.xl }}>
           <Text variant="h1" accessibilityRole="header">
             {tr('profile.title')}
@@ -142,7 +141,6 @@ export default function ProfileScreen() {
 
   return (
     <Screen refreshing={me.isRefetching} onRefresh={() => me.refetch()} testID="profile-signed-in">
-      <Stack.Screen options={{ title: tr('profile.title') }} />
       <View style={{ width: '100%', maxWidth: t.layout.maxContentWidth, alignSelf: 'center', gap: t.spacing.xl }}>
         <Text variant="h1" accessibilityRole="header">
           {tr('profile.title')}
@@ -183,7 +181,7 @@ export default function ProfileScreen() {
               primary
                 ? tr('profile.primaryVehicle', { name: vehicleDisplayName(primary) })
                 : vehicleCount > 0
-                  ? tr('profile.vehicleCount', { count: vehicleCount })
+                  ? tr('profile.vehicleCount', { n: vehicleCount })
                   : tr('profile.noVehicle')
             }
             value={vehicleCount > 0 ? String(vehicleCount) : undefined}

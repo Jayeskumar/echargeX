@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Keyboard, Pressable, View } from 'react-native';
@@ -15,6 +15,7 @@ import { useTheme } from '@/theme';
 import { AuthHeader } from '../components/AuthHeader';
 import { DemoAccountsCard } from '../components/DemoAccountsCard';
 import type { DemoAccount } from '../demoAccounts';
+import { applyServerFieldErrors } from '../formErrors';
 import { safeRedirect } from '../redirect';
 import { createSignInSchema, type SignInValues } from '../schemas';
 
@@ -26,12 +27,17 @@ export default function SignInScreen() {
   const login = useLogin();
   const schema = useMemo(() => createSignInSchema((key, options) => (options ? tr(key, options) : tr(key))), [tr]);
 
-  const { control, handleSubmit, setValue, setFocus, clearErrors, getValues } = useForm<SignInValues>({
+  const { control, handleSubmit, setValue, setFocus, clearErrors, getValues, setError } = useForm<SignInValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: typeof params.email === 'string' ? params.email : '', password: '' },
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   });
+
+  // Returning here via router.dismissTo(…, { email }) updates params on the mounted screen.
+  useEffect(() => {
+    if (typeof params.email === 'string' && params.email) setValue('email', params.email);
+  }, [params.email, setValue]);
 
   const onSubmit = handleSubmit(async (values) => {
     Keyboard.dismiss();
@@ -39,8 +45,10 @@ export default function SignInScreen() {
       await login.mutateAsync({ email: values.email.trim().toLowerCase(), password: values.password });
       haptics.success();
       router.replace(redirect ?? '/');
-    } catch {
-      // Error is rendered from `login.error`; logged by the global mutation handler.
+    } catch (e) {
+      // Summary is rendered from `login.error` (logged by the global mutation handler); field-level
+      // validation errors from the API are shown inline.
+      applyServerFieldErrors(e, setError, ['email', 'password']);
       haptics.error();
     }
   });

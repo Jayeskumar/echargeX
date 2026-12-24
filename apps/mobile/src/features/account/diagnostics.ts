@@ -5,7 +5,7 @@ const MAX_DATA_CHARS = 400;
 
 /** Redact secrets from free text (tokens, passwords) before it is shown or copied. */
 export function redact(text: string): string {
-  return text.replace(SECRET_KEYS, '$1"[redacted]"').replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/g, 'Bearer [redacted]');
+  return text.replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/g, 'Bearer [redacted]').replace(SECRET_KEYS, '$1"[redacted]"');
 }
 
 function stringifyData(data: unknown): string {

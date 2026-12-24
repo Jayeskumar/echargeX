@@ -15,6 +15,8 @@ import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 
+import { applyServerFieldErrors } from '@/features/auth/formErrors';
+
 import { RequireSignIn } from '../components/RequireSignIn';
 import { createProfileSchema, profileFormToRequest, userToProfileForm, type ProfileFormValues } from '../profileSchema';
 
@@ -34,7 +36,7 @@ function EditProfileForm({ user }: { user: User }) {
   const { t: tr } = useTranslation('account');
   const updateProfile = useUpdateProfile();
   const schema = useMemo(() => createProfileSchema((key, options) => (options ? tr(key, options) : tr(key))), [tr]);
-  const { control, handleSubmit, setFocus, formState } = useForm<ProfileFormValues>({
+  const { control, handleSubmit, setFocus, setError, formState } = useForm<ProfileFormValues>({
     resolver: zodResolver(schema),
     defaultValues: userToProfileForm(user),
     mode: 'onTouched',
@@ -53,7 +55,8 @@ function EditProfileForm({ user }: { user: User }) {
       analytics.track('profile_updated', { fields: Object.keys(req).join(',') });
       toast.success(tr('editProfile.saved'));
       router.back();
-    } catch {
+    } catch (e) {
+      applyServerFieldErrors(e, setError, ['name', 'phone']);
       haptics.error();
     }
   });

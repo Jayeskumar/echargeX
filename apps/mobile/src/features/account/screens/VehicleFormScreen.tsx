@@ -14,12 +14,23 @@ import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 
+import { applyServerFieldErrors } from '@/features/auth/formErrors';
+
 import { ConnectorMultiSelect } from '../components/ConnectorMultiSelect';
 import { RequireSignIn } from '../components/RequireSignIn';
 import { confirm } from '../confirm';
 import { syncPreferredConnectors } from '../syncPreferredConnectors';
 import { findCatalogMatch, searchCatalog, VEHICLE_CATALOG, vehicleKindIcon, type CatalogVehicle } from '../vehicleCatalog';
-import { catalogToFormPatch, createVehicleSchema, formValuesToVehicleInput, vehicleDisplayName, vehicleToFormValues, type VehicleFormValues } from '../vehicleForm';
+import {
+  catalogToFormPatch,
+  createVehicleSchema,
+  formValuesToVehicleInput,
+  formValuesToVehicleUpdate,
+  VEHICLE_FORM_FIELDS,
+  vehicleDisplayName,
+  vehicleToFormValues,
+  type VehicleFormValues,
+} from '../vehicleForm';
 
 export default function VehicleFormScreen() {
   const { t: tr } = useTranslation('account');
@@ -45,7 +56,7 @@ function VehicleForm({ id }: { id?: string }) {
   const remove = useRemoveVehicle();
   const schema = useMemo(() => createVehicleSchema((key, options) => (options ? tr(key, options) : tr(key))), [tr]);
 
-  const { control, handleSubmit, setValue, setFocus, formState } = useForm<VehicleFormValues>({
+  const { control, handleSubmit, setValue, setFocus, setError, formState } = useForm<VehicleFormValues>({
     resolver: zodResolver(schema),
     defaultValues: vehicleToFormValues(existing, { hasOtherVehicles }),
     mode: 'onTouched',
@@ -84,7 +95,7 @@ function VehicleForm({ id }: { id?: string }) {
     const input = formValuesToVehicleInput(values);
     try {
       if (existing) {
-        await update.mutateAsync({ id: existing.id, input });
+        await update.mutateAsync({ id: existing.id, input: formValuesToVehicleUpdate(values) });
         analytics.track('vehicle_updated', { connectors: input.connectorTypes.join(',') });
       } else {
         await add.mutateAsync(input);
@@ -94,7 +105,8 @@ function VehicleForm({ id }: { id?: string }) {
       haptics.success();
       toast.success(existing ? tr('vehicleForm.updated') : tr('vehicleForm.added', { name: vehicleDisplayName(input) }));
       router.back();
-    } catch {
+    } catch (e) {
+      applyServerFieldErrors(e, setError, VEHICLE_FORM_FIELDS);
       haptics.error();
     }
   });

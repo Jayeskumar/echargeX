@@ -62,6 +62,18 @@ export function formValuesToVehicleInput(values: VehicleFormValues): VehicleInpu
   };
 }
 
+/**
+ * Payload for updating an existing vehicle: like `formValuesToVehicleInput`, but an emptied nickname is
+ * sent as '' so the backend clears it (omitted fields mean "unchanged" in PATCH semantics).
+ */
+export function formValuesToVehicleUpdate(values: VehicleFormValues): Partial<VehicleInput> {
+  const input = formValuesToVehicleInput(values);
+  return { ...input, nickname: input.nickname ?? '' };
+}
+
+/** Field names the API may report validation errors for (dot paths, e.g. "connectorTypes"). */
+export const VEHICLE_FORM_FIELDS = ['make', 'model', 'nickname', 'batteryKwh', 'connectorTypes'] as const;
+
 /** Fields to overwrite when the user picks a catalogue model (nickname and primary flag are kept). */
 export function catalogToFormPatch(entry: CatalogVehicle): Pick<VehicleFormValues, 'make' | 'model' | 'batteryKwh' | 'connectorTypes'> {
   return {

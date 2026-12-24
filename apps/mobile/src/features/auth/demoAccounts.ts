@@ -1,7 +1,8 @@
-import type { UserRole } from '@echargex/shared';
+import { DEMO_PASSWORD, type UserRole } from '@echargex/shared';
+
+export { DEMO_PASSWORD };
 
 /** Demo accounts seeded by the on-device mock backend and the API seed (see AGENTS.md). */
-export const DEMO_PASSWORD = 'Demo@1234';
 
 export interface DemoAccount {
   role: UserRole;

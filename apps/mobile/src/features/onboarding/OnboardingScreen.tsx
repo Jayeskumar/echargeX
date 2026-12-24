@@ -43,7 +43,7 @@ export default function OnboardingScreen() {
   const [index, setIndex] = useState(0);
   const reduceMotion = useReducedMotion();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
-  const scrollX = useRef(new Animated.Value(0)).current;
+  const [scrollX] = useState(() => new Animated.Value(0));
   const completeOnboarding = usePreferencesStore((s) => s.completeOnboarding);
 
   const lastIndex = ONBOARDING_SLIDES.length - 1;
