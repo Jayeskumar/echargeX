@@ -10,7 +10,7 @@ async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is required');
   const started = Date.now();
-  await runMigrations(url, { ssl: process.env.DATABASE_SSL === 'true' });
+  await runMigrations(url);
   console.log(`✔ migrations applied in ${Date.now() - started} ms`);
 }
 

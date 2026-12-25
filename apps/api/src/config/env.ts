@@ -32,6 +32,8 @@ export const envSchema = z
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection string'),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
     DATABASE_SSL: bool(false),
+    /** Verify the server certificate when DATABASE_SSL=true (set false only for providers with self-signed certs). */
+    DATABASE_SSL_REJECT_UNAUTHORIZED: bool(true),
     DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).default(10_000),
 
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
@@ -57,6 +59,11 @@ export const envSchema = z
     /** Default IANA time zone for stations that don't specify one. */
     DEFAULT_STATION_TIMEZONE: z.string().default('Asia/Kolkata'),
     SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(60_000).default(5_000),
+
+    /** Payment gateway behind wallet top-ups. Only `simulated` exists today (Razorpay: see payment-provider.ts). */
+    PAYMENT_PROVIDER: z.enum(['simulated']).default('simulated'),
+    /** Simulated charging clock multiplier for demo sessions (default 12 outside production, 1 in production). */
+    DEMO_CHARGING_SPEEDUP: z.coerce.number().min(1).max(3600).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && /change-me|dev-only|insecure/i.test(env.JWT_ACCESS_SECRET)) {
@@ -67,7 +74,11 @@ export const envSchema = z
     } catch {
       ctx.addIssue({ code: 'custom', path: ['DEFAULT_STATION_TIMEZONE'], message: 'unknown IANA time zone' });
     }
-  });
+  })
+  .transform((env) => ({
+    ...env,
+    DEMO_CHARGING_SPEEDUP: env.DEMO_CHARGING_SPEEDUP ?? (env.NODE_ENV === 'production' ? 1 : 12),
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

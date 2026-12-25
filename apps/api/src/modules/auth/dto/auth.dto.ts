@@ -1,4 +1,8 @@
 import {
+  COMMISSION_PLAN_IDS,
+  PARTNER_CATEGORIES,
+  type CommissionPlanId,
+  type PartnerCategory,
   type AuthSession,
   type AuthTokens,
   type LoginRequest,
@@ -7,7 +11,21 @@ import {
 } from '@echargex/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, IsUrl, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { NormalizeEmail, Trim } from '../../../common/dto/transformers';
 import { IsPassword } from '../../../common/dto/validators';
 import { PostalAddressDto } from '../../stations/dto/common.dto';
@@ -54,11 +72,28 @@ export class CompanyDto {
   @Matches(HEX_COLOR, { message: 'brandColor must be a #RRGGBB hex colour' })
   brandColor?: string;
   @ApiProperty({ type: PostalAddressDto }) @ValidateNested() @Type(() => PostalAddressDto) address!: PostalAddressDto;
+  @ApiPropertyOptional({
+    enum: PARTNER_CATEGORIES,
+    enumName: 'PartnerCategory',
+    isArray: true,
+    description: "What the brand offers (default ['CHARGING_NETWORK'])",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(PARTNER_CATEGORIES.length)
+  @ArrayUnique()
+  @IsIn(PARTNER_CATEGORIES, { each: true })
+  categories?: PartnerCategory[];
 }
 
 export class RegisterVendorDto implements RegisterVendorRequest {
   @ApiProperty({ type: RegisterDriverDto }) @ValidateNested() @Type(() => RegisterDriverDto) admin!: RegisterDriverDto;
   @ApiProperty({ type: CompanyDto }) @ValidateNested() @Type(() => CompanyDto) company!: CompanyDto;
+  @ApiPropertyOptional({ enum: COMMISSION_PLAN_IDS, enumName: 'CommissionPlanId', default: 'STARTER' })
+  @IsOptional()
+  @IsIn(COMMISSION_PLAN_IDS)
+  commissionPlan?: CommissionPlanId;
   @ApiProperty({ example: '2026-12-01', description: 'Must equal the current TERMS_VERSION' })
   @IsString()
   @Length(1, 32)

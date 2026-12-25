@@ -1,4 +1,5 @@
 import { VENDOR_STATUSES, type UpdateVendorRequestShape, type Vendor, type VendorStatus } from './vendor.types';
+import { COMMISSION_PLAN_IDS, PARTNER_CATEGORIES, type CommissionPlanId, type PartnerCategory } from '@echargex/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, IsUrl, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
@@ -27,6 +28,12 @@ export class VendorDto implements Vendor {
   @ApiProperty({ description: 'Published stations (public views) or all stations (owner/admin views)' })
   stationCount!: number;
   @ApiProperty({ type: RatingSummaryDto }) rating!: RatingSummaryDto;
+  @ApiPropertyOptional({ enum: PARTNER_CATEGORIES, enumName: 'PartnerCategory', isArray: true })
+  categories?: PartnerCategory[];
+  @ApiPropertyOptional({ enum: COMMISSION_PLAN_IDS, enumName: 'CommissionPlanId' }) commissionPlan?: CommissionPlanId;
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Negotiated commission % (null = plan rate)' })
+  commissionRateOverridePct?: number | null;
+  @ApiPropertyOptional({ description: 'Partner services (when known)' }) serviceCount?: number;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;
 }

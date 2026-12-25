@@ -2,7 +2,7 @@ import { type VendorStatus } from '@echargex/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type Executor } from '../../database/database.types';
-import { reviews, stations, vendors, type VendorRow } from '../../database/schema';
+import { partnerServices, reviews, stations, vendors, type VendorRow } from '../../database/schema';
 
 export type VendorInsert = typeof vendors.$inferInsert;
 
@@ -36,6 +36,22 @@ export class VendorsRepository {
       .from(stations)
       .where(and(inArray(stations.vendorId, vendorIds), publishedOnly ? eq(stations.isPublished, true) : undefined))
       .groupBy(stations.vendorId);
+    return new Map(rows.map((r) => [r.vendorId, r.n]));
+  }
+
+  /** Marketplace service counts per vendor (all or published only). */
+  async serviceCounts(vendorIds: string[], publishedOnly: boolean): Promise<Map<string, number>> {
+    if (!vendorIds.length) return new Map();
+    const rows = await this.db
+      .select({ vendorId: partnerServices.vendorId, n: sql<number>`count(*)::int` })
+      .from(partnerServices)
+      .where(
+        and(
+          inArray(partnerServices.vendorId, vendorIds),
+          publishedOnly ? eq(partnerServices.isPublished, true) : undefined,
+        ),
+      )
+      .groupBy(partnerServices.vendorId);
     return new Map(rows.map((r) => [r.vendorId, r.n]));
   }
 

@@ -4,12 +4,13 @@ import { Pool } from 'pg';
 import { AppConfigService } from '../config/app-config.service';
 import { DRIZZLE, PG_POOL } from './database.types';
 import * as schema from './schema';
+import { pgSsl } from './ssl';
 
 export function createPool(config: AppConfigService): Pool {
   return new Pool({
     connectionString: config.get('DATABASE_URL'),
     max: config.get('DATABASE_POOL_MAX'),
-    ssl: config.get('DATABASE_SSL') ? { rejectUnauthorized: true } : undefined,
+    ssl: pgSsl({ ssl: config.get('DATABASE_SSL'), rejectUnauthorized: config.get('DATABASE_SSL_REJECT_UNAUTHORIZED') }),
     application_name: 'echargex-api',
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,

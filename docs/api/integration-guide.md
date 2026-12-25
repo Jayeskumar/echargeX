@@ -169,8 +169,10 @@ All errors share one envelope (`ApiErrorBody`):
 | 401 | `UNAUTHENTICATED` | Missing, malformed, unknown or revoked API key / token. |
 | 403 | `FORBIDDEN` | Key lacks the scope, or the resource belongs to another vendor. |
 | 403 | `VENDOR_NOT_APPROVED` | Your organisation is not APPROVED (pending verification, rejected or suspended). |
+| 402 | `INSUFFICIENT_FUNDS` | Driver wallet below the required balance (commerce endpoints) — top up first. |
 | 404 | `NOT_FOUND` | Unknown station / EVSE (or not yours). |
-| 409 | `CONFLICT` | Duplicate EVSE id, e-mail or tax id. |
+| 409 | `CONFLICT` | Duplicate EVSE id, e-mail or tax id; invalid booking/session state transition. |
+| 409 | `CONNECTOR_UNAVAILABLE` | The connector is not `AVAILABLE` (charging sessions). |
 | 413 | `VALIDATION_FAILED` | Body larger than 256 kB — split batches. |
 | 429 | `RATE_LIMITED` | Slow down; honour `Retry-After-integration`. |
 | 5xx | `INTERNAL` | Retry with back-off; quote the `traceId` to support. |
@@ -216,7 +218,57 @@ modules, planned for v1.5) can be added without data migration.
 | `Tariff.sessionFee` | `FLAT` price component | |
 | `Tariff.idleFeePerMinute` | `PARKING_TIME` component with idle restriction | |
 
-## 8. Planned (not in v1.0)
+## 8. Partner commerce (super app)
+
+eChargeX is a multi-brand EV super app: drivers pay **in the app** from a wallet, and partners of any
+category (`CHARGING_NETWORK`, `BATTERY_SWAP`, `EV_SERVICE`, `HOME_CHARGER_INSTALL`, `ROADSIDE_ASSISTANCE`,
+`EV_RENTAL`, `INSURANCE`, `ACCESSORIES`) are paid out weekly, net of the platform commission. The contract is
+`packages/shared/src/commerce.ts`; money is always an **integer in minor units** (paise).
+
+**Registering.** `POST /v1/auth/register-vendor` accepts `company.categories` (default `["CHARGING_NETWORK"]`) and
+`commissionPlan` (`STARTER` default · `GROWTH` · `ENTERPRISE`; see `GET /v1/commission-plans`). Platform admins can
+change the plan or set a negotiated rate (`PUT /v1/admin/vendors/{id}/commission` `{ "plan": "ENTERPRISE",
+"rateOverridePct": 3.5 }`; omitted/`null` = plan rate; audited as `vendor.commission_changed`). New rates apply to
+transactions written afterwards — each ledger row keeps the plan and rate it was written with.
+
+**Commission.** For every paid transaction: `commission = round(gross × rate%) + fixedFee` (capped at gross),
+`GST on commission = round(commission × 18%)`, `net = gross − commission − GST`. Refunds write negative rows with the
+original split.
+
+**Marketplace services** (partner portal, VENDOR_ADMIN JWT):
+
+```http
+POST /v1/vendor/services          # draft allowed while PENDING; isPublished=true needs APPROVED (403 VENDOR_NOT_APPROVED)
+                                  # category: any bookable one (CHARGING_NETWORK is listed via stations) · ₹1–₹1,00,000
+                                  # title 3–80 · description 10–1000 · serviceArea 2–80 · durationMinutes 5–10080
+{ "category": "EV_SERVICE", "title": "Full EV health check", "description": "Battery & motor diagnostics",
+  "priceMinor": 149900, "durationMinutes": 60, "serviceArea": "Bengaluru",
+  "location": { "lat": 12.97, "lng": 77.59 }, "isPublished": true }
+PUT    /v1/vendor/services/{id}   # full replace · DELETE → 204 (existing bookings are kept)
+GET    /v1/vendor/bookings?status=CONFIRMED
+POST   /v1/vendor/bookings/{id}/status   { "status": "IN_PROGRESS" | "COMPLETED" | "CANCELLED" }
+```
+
+Bookings are paid from the wallet at booking time for slots 30 minutes – 90 days ahead (partners cannot book their own
+services). Transitions: `CONFIRMED → IN_PROGRESS | COMPLETED | CANCELLED`, `IN_PROGRESS → COMPLETED | CANCELLED`
+(others `409`). A partner cancellation always refunds the driver; a driver cancellation is refunded only when made
+more than **2 hours** before `scheduledAt`. Refunds write a negated `REFUND` ledger row. `priceMinor` is GST-inclusive.
+
+**Charging sessions** run on your published connectors: reserving sets the connector `RESERVED` and charges the
+non-refundable reservation fee (`RESERVATION_FEE_PER_MINUTE_MINOR` × reserved minutes → a `RESERVATION` ledger row for
+you) up front; charging sets it `OCCUPIED`; stop charges the rest (`total − reservation fee` → a `CHARGING` ledger row);
+stop / cancel / expiry set it back to `AVAILABLE` (a manual `OUT_OF_SERVICE`/`FAULTED` set meanwhile is kept). Status
+changes appear in your status history with source `SYSTEM`. Wallets are prepaid: a session needs ≥ ₹200 to start and
+auto-limits to what the wallet can pay. Until an OCPP/OCPI session feed exists, energy is simulated from the connector
+power (capped at 90% of the driver's battery, 60 kWh without a vehicle).
+
+**Earnings & payouts.** Payouts are weekly: the net of each Monday–Sunday (UTC) week is paid the following Tuesday
+10:00 UTC. `GET /v1/vendor/payouts` lists them newest first (`SCHEDULED` until paid, then `PAID` with the bank/UTR
+`reference`). `GET /v1/vendor/earnings?days=30` returns gross / commission / GST / net and paid transactions for the
+period, a zero-filled daily series (UTC days), the 20 latest ledger rows, `pendingPayoutMinor` (SCHEDULED payouts),
+`paidOutMinor` (payouts paid within the period) and `nextPayoutDate`.
+
+## 9. Planned (not in v1.0)
 
 * **Webhooks to CPOs** (`review.created`, `issue.reported`, `vendor.status_changed`) — HMAC-SHA256 signed
   (`X-ECX-Signature: t=<unix>,v1=<hex>` over `<t>.<body>`), at-least-once delivery with retries and a

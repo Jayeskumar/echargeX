@@ -13,6 +13,7 @@ import { DatabaseModule } from './database/database.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CommerceModule } from './modules/commerce/commerce.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { HealthModule } from './modules/health/health.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
@@ -63,6 +64,7 @@ const profileOf = (ctx: ExecutionContext): RateLimitProfile | undefined =>
     VendorPortalModule,
     IntegrationsModule,
     AdminModule,
+    CommerceModule,
     HealthModule,
   ],
   providers: [

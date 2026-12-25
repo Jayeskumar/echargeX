@@ -69,6 +69,7 @@ Migrations are a separate one-off command (`node dist/cli/migrate.js`), run befo
 | `npm run test:cov` | Unit tests with coverage |
 | `npm run db:generate` | Generate a migration from `src/database/schema.ts` (drizzle-kit) |
 | `npm run db:migrate` · `npm run db:seed` · `npm run db:reset` | Apply migrations · load demo data (refused in production unless `ALLOW_DEMO_SEED=true`) · drop + migrate + seed (refused in production) |
+| `npm run db:bootstrap` | Migrate, then seed demo data **only if the database has no users** (idempotent; production image: `node dist/cli/bootstrap.js`, `BOOTSTRAP_SEED=false` to never seed) |
 | `npm run openapi:export` | Build, then write the OpenAPI document to `docs/api/openapi.json` (no DB needed) |
 
 ### End-to-end tests
@@ -115,6 +116,8 @@ src/
     ├── api-keys/                key issuance/hashing + ApiKeyGuard (X-API-Key, scopes)
     ├── integrations/            /integrations/** — machine-to-machine station & connector-status API
     ├── admin/                   vendor verification, platform stats, audit log
+    ├── commerce/                super app: marketplace (/services, /commission-plans), wallet + PaymentProvider seam,
+    │                            charging sessions (reserve/start/stop), bookings, partner ledger/earnings/payouts, revenue
     ├── audit/                   append-only audit trail (actor, action, entity, ip, request id)
     └── health/                  /health/live, /health/ready (PostgreSQL + PostGIS)
 ```
@@ -211,4 +214,11 @@ for managed databases; restrict `CORS_ORIGINS` (browser origins only — native 
 * Vendor dashboard totals, rating and open issues are live; the 7-day sessions/energy/revenue series are
   deterministic synthetic values derived from the vendor's published connectors until charging-session data
   exists (no CPO session feed in v1.0).
+* Commerce (`src/modules/commerce`): `GET /me/sessions/active` answers `200` with JSON `null` when there is no live
+  session. Public vendor views (`/vendors…`) omit `commissionPlan` / `commissionRateOverridePct` (owner and admin views
+  include them). Money rules mirror the mobile demo backend (`apps/mobile/src/api/mock/commerce.ts`): the reservation
+  fee is charged at reserve time, `stop` charges `total − fee`, live energy is capped by battery and wallet (balances never
+  go negative), reservations expire lazily (→ CANCELLED, connector freed). Earnings, payouts and revenue are computed by
+  the shared `computeVendorEarnings` / `buildPayouts` / `computePlatformRevenue` over SQL aggregates of `ledger_entries`;
+  payouts are derived from the ledger (the seeded `payouts` table is kept as history for a future payout job).
 * Password-reset e-mails are not sent yet (no mail provider); outside production the token is logged at `warn`.

@@ -10,6 +10,10 @@ export type AuditAction =
   | 'vendor.registered'
   | 'vendor.status_changed'
   | 'vendor.profile_updated'
+  | 'vendor.commission_changed'
+  | 'service.created'
+  | 'service.updated'
+  | 'service.deleted'
   | 'station.created'
   | 'station.updated'
   | 'station.deleted'
@@ -22,7 +26,7 @@ export type AuditAction =
 export interface AuditEntry {
   actor: AuditActor;
   action: AuditAction;
-  entityType: 'vendor' | 'station' | 'api_key' | 'user';
+  entityType: 'vendor' | 'station' | 'api_key' | 'user' | 'partner_service';
   entityId?: string;
   metadata?: Record<string, unknown>;
 }

@@ -2,7 +2,7 @@ import { type Vendor } from '@echargex/shared';
 import { type VendorRow } from '../../database/schema';
 import { round } from '../stations/stations.mapper';
 
-export function toVendor(row: VendorRow, stationCount: number): Vendor {
+export function toVendor(row: VendorRow, stationCount: number, serviceCount?: number): Vendor {
   return {
     id: row.id,
     name: row.name,
@@ -19,6 +19,10 @@ export function toVendor(row: VendorRow, stationCount: number): Vendor {
     ocpiPartyId: row.ocpiPartyId ?? undefined,
     stationCount,
     rating: { average: round(row.ratingAvg, 1), count: row.ratingCount },
+    categories: row.categories,
+    commissionPlan: row.commissionPlan,
+    commissionRateOverridePct: row.commissionRateOverridePct ?? null,
+    ...(serviceCount === undefined ? {} : { serviceCount }),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

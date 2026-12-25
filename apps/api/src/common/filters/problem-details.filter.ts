@@ -7,6 +7,7 @@ import { AppException, ERROR_TITLES, type FieldError } from '../errors/app.excep
 const STATUS_TO_CODE: Record<number, ApiErrorCode> = {
   400: 'VALIDATION_FAILED',
   401: 'UNAUTHENTICATED',
+  402: 'INSUFFICIENT_FUNDS',
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   405: 'NOT_FOUND',

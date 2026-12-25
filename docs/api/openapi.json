@@ -3007,6 +3007,1523 @@
         ]
       }
     },
+    "/v1/commission-plans": {
+      "get": {
+        "operationId": "MarketplaceController_plans_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionPlanDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Partner commission plans (how eChargeX earns)",
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/services": {
+      "get": {
+        "operationId": "MarketplaceController_search_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PartnerCategory"
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": -90,
+              "maximum": 90,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": -180,
+              "maximum": 180,
+              "type": "number"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "required": false,
+            "in": "query",
+            "description": "Only with lat/lng: keep services with a location within the radius. Without radiusKm, all services are returned sorted by distance (no location last).",
+            "schema": {
+              "minimum": 0.1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Matches title, description, service area and partner name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPartnerServiceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search published partner services (battery swap, EV service, rental, …)",
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/services/{id}": {
+      "get": {
+        "operationId": "MarketplaceController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerServiceDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Partner service details (drafts visible to the owning partner and admins)",
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/me/wallet": {
+      "get": {
+        "operationId": "MeCommerceController_getWallet_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My wallet (created on first access)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/wallet/transactions": {
+      "get": {
+        "operationId": "MeCommerceController_transactions_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedWalletTransactionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Wallet transactions, newest first",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/wallet/top-up": {
+      "post": {
+        "operationId": "MeCommerceController_topUp_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add money to the wallet through the payment gateway (simulated until keys are configured)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/sessions": {
+      "post": {
+        "description": "The connector must be AVAILABLE on a published station of an APPROVED vendor. Requires a wallet balance of at least MIN_SESSION_BALANCE_MINOR (₹200).",
+        "operationId": "MeCommerceController_createSession_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "INSUFFICIENT_FUNDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONNECTOR_UNAVAILABLE, or an active session exists (CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reserve a connector (reserveMinutes 1–30) or start charging now (0)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      },
+      "get": {
+        "operationId": "MeCommerceController_listSessions_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedChargingSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My charging sessions, newest first",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/sessions/active": {
+      "get": {
+        "operationId": "MeCommerceController_activeSession_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ChargingSessionDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My RESERVED or CHARGING session, or `null` (JSON) when there is none",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/sessions/{id}": {
+      "get": {
+        "operationId": "MeCommerceController_getSession_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Session details (live energy/cost while CHARGING)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/sessions/{id}/start": {
+      "post": {
+        "operationId": "MeCommerceController_start_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "INSUFFICIENT_FUNDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start charging on a reservation (RESERVED → CHARGING)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/sessions/{id}/stop": {
+      "post": {
+        "operationId": "MeCommerceController_stop_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop charging: final cost is debited from the wallet (→ COMPLETED, PAID)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/sessions/{id}/cancel": {
+      "post": {
+        "operationId": "MeCommerceController_cancelSession_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargingSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a reservation (the reservation fee is kept)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/bookings": {
+      "post": {
+        "operationId": "MeCommerceController_createBooking_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceBookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "INSUFFICIENT_FUNDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Book and pay for a partner service from the wallet",
+        "tags": [
+          "Wallet & payments"
+        ]
+      },
+      "get": {
+        "operationId": "MeCommerceController_listBookings_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedServiceBookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My bookings, newest first",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "MeCommerceController_cancelBooking_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceBookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a CONFIRMED booking (full refund if more than 2 hours before scheduledAt)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/vendor/services": {
+      "get": {
+        "operationId": "VendorCommerceController_listServices_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerServiceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All my marketplace services (drafts included)",
+        "tags": [
+          "Partner commerce"
+        ]
+      },
+      "post": {
+        "operationId": "VendorCommerceController_createService_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerServiceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a service (PENDING partners: unpublished drafts only)",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/services/{id}": {
+      "put": {
+        "operationId": "VendorCommerceController_updateService_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerServiceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace a service (publishing requires APPROVED)",
+        "tags": [
+          "Partner commerce"
+        ]
+      },
+      "delete": {
+        "operationId": "VendorCommerceController_deleteService_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a service (existing bookings are kept)",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/bookings": {
+      "get": {
+        "operationId": "VendorCommerceController_listBookings_v1",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/BookingStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceBookingDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bookings of my services (newest scheduled first)",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/bookings/{id}/status": {
+      "post": {
+        "operationId": "VendorCommerceController_updateBookingStatus_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBookingStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceBookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move a booking to IN_PROGRESS / COMPLETED / CANCELLED (partner cancellation refunds)",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/earnings": {
+      "get": {
+        "operationId": "VendorCommerceController_earnings_v1",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorEarningsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Earnings over the last `days` (gross, commission, GST on commission, net, payouts)",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/payouts": {
+      "get": {
+        "operationId": "VendorCommerceController_payouts_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PayoutDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My payouts, newest first",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/admin/revenue": {
+      "get": {
+        "operationId": "AdminCommerceController_revenue_v1",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRevenueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform revenue: GMV, commission, GST, subscriptions, payouts due, top partners",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/vendors/{id}/commission": {
+      "put": {
+        "operationId": "AdminCommerceController_setCommission_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVendorCommissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a partner's commission plan and negotiated rate (audited)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/health/live": {
       "get": {
         "operationId": "HealthController_live",
@@ -3705,6 +5222,20 @@
           "country"
         ]
       },
+      "PartnerCategory": {
+        "type": "string",
+        "enum": [
+          "CHARGING_NETWORK",
+          "BATTERY_SWAP",
+          "EV_SERVICE",
+          "HOME_CHARGER_INSTALL",
+          "ROADSIDE_ASSISTANCE",
+          "EV_RENTAL",
+          "INSURANCE",
+          "ACCESSORIES"
+        ],
+        "description": "What the brand offers (default ['CHARGING_NETWORK'])"
+      },
       "CompanyDto": {
         "type": "object",
         "properties": {
@@ -3739,6 +5270,13 @@
           },
           "address": {
             "$ref": "#/components/schemas/PostalAddressDto"
+          },
+          "categories": {
+            "type": "array",
+            "description": "What the brand offers (default ['CHARGING_NETWORK'])",
+            "items": {
+              "$ref": "#/components/schemas/PartnerCategory"
+            }
           }
         },
         "required": [
@@ -3750,6 +5288,14 @@
           "address"
         ]
       },
+      "CommissionPlanId": {
+        "type": "string",
+        "enum": [
+          "STARTER",
+          "GROWTH",
+          "ENTERPRISE"
+        ]
+      },
       "RegisterVendorDto": {
         "type": "object",
         "properties": {
@@ -3758,6 +5304,14 @@
           },
           "company": {
             "$ref": "#/components/schemas/CompanyDto"
+          },
+          "commissionPlan": {
+            "default": "STARTER",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionPlanId"
+              }
+            ]
           },
           "acceptedTermsVersion": {
             "type": "string",
@@ -3860,6 +5414,28 @@
           },
           "rating": {
             "$ref": "#/components/schemas/RatingSummaryDto"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerCategory"
+            }
+          },
+          "commissionPlan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionPlanId"
+              }
+            ]
+          },
+          "commissionRateOverridePct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Negotiated commission % (null = plan rate)"
+          },
+          "serviceCount": {
+            "type": "number",
+            "description": "Partner services (when known)"
           },
           "createdAt": {
             "type": "string",
@@ -5556,6 +7132,1178 @@
           "pageSize",
           "total",
           "hasMore"
+        ]
+      },
+      "CommissionPlanDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionPlanId"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Starter"
+          },
+          "ratePct": {
+            "type": "number",
+            "example": 10
+          },
+          "fixedFeeMinor": {
+            "type": "integer",
+            "description": "Fixed fee per transaction (minor units)"
+          },
+          "monthlyFeeMinor": {
+            "type": "integer",
+            "description": "Monthly subscription (minor units)"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "description": {
+            "type": "string"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ratePct",
+          "fixedFeeMinor",
+          "monthlyFeeMinor",
+          "currency",
+          "description",
+          "features"
+        ]
+      },
+      "PartnerServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "vendorBrandColor": {
+            "type": "string",
+            "example": "#00B37E"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerCategory"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceMinor": {
+            "type": "integer",
+            "description": "GST-inclusive price (minor units)"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "serviceArea": {
+            "type": "string",
+            "example": "Bengaluru"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "distanceKm": {
+            "type": "number",
+            "description": "Distance from the search point (km)"
+          },
+          "photoUrl": {
+            "type": "string"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/RatingSummaryDto"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "vendorId",
+          "vendorName",
+          "vendorBrandColor",
+          "category",
+          "title",
+          "description",
+          "priceMinor",
+          "currency",
+          "serviceArea",
+          "rating",
+          "isPublished",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PaginatedPartnerServiceDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerServiceDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 137
+          },
+          "hasMore": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ]
+      },
+      "SessionStatus": {
+        "type": "string",
+        "enum": [
+          "RESERVED",
+          "CHARGING",
+          "COMPLETED",
+          "CANCELLED",
+          "FAILED"
+        ]
+      },
+      "CostBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "energyMinor": {
+            "type": "integer"
+          },
+          "timeMinor": {
+            "type": "integer"
+          },
+          "sessionFeeMinor": {
+            "type": "integer"
+          },
+          "idleMinor": {
+            "type": "integer"
+          },
+          "reservationFeeMinor": {
+            "type": "integer"
+          },
+          "taxMinor": {
+            "type": "integer",
+            "description": "GST included in the total"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "energyMinor",
+          "timeMinor",
+          "sessionFeeMinor",
+          "idleMinor",
+          "reservationFeeMinor",
+          "taxMinor",
+          "totalMinor"
+        ]
+      },
+      "ChargingSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "connectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connectorType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorType"
+              }
+            ]
+          },
+          "evseId": {
+            "type": "string"
+          },
+          "maxPowerKw": {
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionStatus"
+              }
+            ]
+          },
+          "reservedMinutes": {
+            "type": "number"
+          },
+          "reservedUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "energyKwh": {
+            "type": "number",
+            "description": "Live while CHARGING, final once COMPLETED"
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "socGainedPct": {
+            "type": "number"
+          },
+          "tariff": {
+            "$ref": "#/components/schemas/TariffDto"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostBreakdownDto"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "UNPAID",
+              "PAID",
+              "REFUNDED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "stationId",
+          "stationName",
+          "vendorId",
+          "vendorName",
+          "connectorId",
+          "connectorType",
+          "evseId",
+          "maxPowerKw",
+          "status",
+          "reservedMinutes",
+          "energyKwh",
+          "durationMinutes",
+          "tariff",
+          "cost",
+          "currency",
+          "paymentStatus",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "WalletDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balanceMinor": {
+            "type": "integer",
+            "description": "Balance (minor units)"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "rewardPoints": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "userId",
+          "balanceMinor",
+          "currency",
+          "rewardPoints",
+          "updatedAt"
+        ]
+      },
+      "WalletTxnType": {
+        "type": "string",
+        "enum": [
+          "TOP_UP",
+          "CHARGING_PAYMENT",
+          "RESERVATION_FEE",
+          "SERVICE_PAYMENT",
+          "REFUND",
+          "REWARD"
+        ]
+      },
+      "WalletReferenceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SESSION",
+              "BOOKING",
+              "TOP_UP"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "WalletTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WalletTxnType"
+              }
+            ]
+          },
+          "amountMinor": {
+            "type": "integer",
+            "description": "Signed minor units (+credit / −debit)"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/WalletReferenceDto"
+          },
+          "balanceAfterMinor": {
+            "type": "integer",
+            "description": "Balance after this transaction (minor units)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "amountMinor",
+          "currency",
+          "description",
+          "balanceAfterMinor",
+          "createdAt"
+        ]
+      },
+      "PaginatedWalletTransactionDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletTransactionDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 137
+          },
+          "hasMore": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ]
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": [
+          "UPI",
+          "CARD",
+          "NETBANKING"
+        ]
+      },
+      "TopUpDto": {
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "integer",
+            "description": "Amount (minor units)",
+            "minimum": 10000,
+            "maximum": 2000000,
+            "example": 50000
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amountMinor",
+          "method"
+        ]
+      },
+      "TopUpResultDto": {
+        "type": "object",
+        "properties": {
+          "wallet": {
+            "$ref": "#/components/schemas/WalletDto"
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/WalletTransactionDto"
+          },
+          "paymentReference": {
+            "type": "string",
+            "example": "SIMULATED-UPI-1A2B3C4D5E6F"
+          }
+        },
+        "required": [
+          "wallet",
+          "transaction",
+          "paymentReference"
+        ]
+      },
+      "StartSessionDto": {
+        "type": "object",
+        "properties": {
+          "connectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reserveMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30,
+            "default": 0,
+            "description": "0 = start charging now; 1..30 = hold the connector first (fee per reserved minute)"
+          }
+        },
+        "required": [
+          "connectorId"
+        ]
+      },
+      "PaginatedChargingSessionDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargingSessionDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 137
+          },
+          "hasMore": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ]
+      },
+      "CreateBookingDto": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "At least 30 minutes and at most 90 days ahead"
+          },
+          "address": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "serviceId",
+          "scheduledAt"
+        ]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "CONFIRMED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      "ServiceBookingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceTitle": {
+            "type": "string"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerCategory"
+              }
+            ]
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "address": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "amountMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "PAID",
+              "REFUNDED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "serviceId",
+          "serviceTitle",
+          "category",
+          "vendorId",
+          "vendorName",
+          "userId",
+          "userName",
+          "scheduledAt",
+          "status",
+          "amountMinor",
+          "currency",
+          "paymentStatus",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PaginatedServiceBookingDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceBookingDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 137
+          },
+          "hasMore": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ]
+      },
+      "ServiceInputDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "BATTERY_SWAP",
+              "EV_SERVICE",
+              "HOME_CHARGER_INSTALL",
+              "ROADSIDE_ASSISTANCE",
+              "EV_RENTAL",
+              "INSURANCE",
+              "ACCESSORIES"
+            ],
+            "description": "Any bookable category (CHARGING_NETWORK is listed via stations)"
+          },
+          "title": {
+            "type": "string",
+            "example": "Full EV health check"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceMinor": {
+            "type": "integer",
+            "description": "GST-inclusive price, ₹1 – ₹1,00,000 (minor units)",
+            "example": 149900,
+            "minimum": 100,
+            "maximum": 10000000
+          },
+          "durationMinutes": {
+            "type": "number",
+            "example": 60,
+            "minimum": 5,
+            "maximum": 10080
+          },
+          "serviceArea": {
+            "type": "string",
+            "example": "Bengaluru"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "photoUrl": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean",
+            "description": "Publishing requires an APPROVED partner"
+          }
+        },
+        "required": [
+          "category",
+          "title",
+          "description",
+          "priceMinor",
+          "serviceArea",
+          "isPublished"
+        ]
+      },
+      "UpdateBookingStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED"
+            ],
+            "description": "CANCELLED by the partner always refunds the driver"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DailyMoneyDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-25"
+          },
+          "grossMinor": {
+            "type": "integer"
+          },
+          "commissionMinor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "grossMinor",
+          "commissionMinor"
+        ]
+      },
+      "LedgerKind": {
+        "type": "string",
+        "enum": [
+          "CHARGING",
+          "RESERVATION",
+          "SERVICE",
+          "REFUND"
+        ]
+      },
+      "LedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LedgerKind"
+              }
+            ]
+          },
+          "referenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "grossMinor": {
+            "type": "integer",
+            "description": "Negative for refunds"
+          },
+          "commissionMinor": {
+            "type": "integer"
+          },
+          "taxOnCommissionMinor": {
+            "type": "integer"
+          },
+          "netMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "vendorId",
+          "kind",
+          "referenceId",
+          "description",
+          "grossMinor",
+          "commissionMinor",
+          "taxOnCommissionMinor",
+          "netMinor",
+          "currency",
+          "occurredAt"
+        ]
+      },
+      "VendorEarningsDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/CommissionPlanDto"
+          },
+          "effectiveRatePct": {
+            "type": "number"
+          },
+          "periodDays": {
+            "type": "number"
+          },
+          "grossMinor": {
+            "type": "integer"
+          },
+          "commissionMinor": {
+            "type": "integer"
+          },
+          "taxOnCommissionMinor": {
+            "type": "integer"
+          },
+          "netMinor": {
+            "type": "integer"
+          },
+          "pendingPayoutMinor": {
+            "type": "integer",
+            "description": "All-time net earnings not yet paid out"
+          },
+          "paidOutMinor": {
+            "type": "integer",
+            "description": "All-time PAID payouts"
+          },
+          "transactions": {
+            "type": "number",
+            "description": "Paid transactions in the period (refunds excluded)"
+          },
+          "nextPayoutDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyMoneyDto"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryDto"
+            }
+          }
+        },
+        "required": [
+          "vendorId",
+          "currency",
+          "plan",
+          "effectiveRatePct",
+          "periodDays",
+          "grossMinor",
+          "commissionMinor",
+          "taxOnCommissionMinor",
+          "netMinor",
+          "pendingPayoutMinor",
+          "paidOutMinor",
+          "transactions",
+          "nextPayoutDate",
+          "daily",
+          "recent"
+        ]
+      },
+      "PayoutDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "PAID",
+              "FAILED"
+            ]
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vendorId",
+          "amountMinor",
+          "currency",
+          "status",
+          "periodFrom",
+          "periodTo"
+        ]
+      },
+      "TopPartnerDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerCategory"
+              }
+            ]
+          },
+          "gmvMinor": {
+            "type": "integer"
+          },
+          "commissionMinor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "vendorId",
+          "name",
+          "category",
+          "gmvMinor",
+          "commissionMinor"
+        ]
+      },
+      "PlatformRevenueDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "periodDays": {
+            "type": "number"
+          },
+          "gmvMinor": {
+            "type": "integer",
+            "description": "Everything drivers paid in the app (net of refunds)"
+          },
+          "commissionMinor": {
+            "type": "integer"
+          },
+          "taxOnCommissionMinor": {
+            "type": "integer"
+          },
+          "subscriptionMinor": {
+            "type": "integer",
+            "description": "Plan subscriptions of APPROVED partners, pro-rated to the period"
+          },
+          "payoutsDueMinor": {
+            "type": "integer",
+            "description": "All-time partner net not yet paid out"
+          },
+          "transactions": {
+            "type": "number"
+          },
+          "takeRatePct": {
+            "type": "number"
+          },
+          "partnersByCategory": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "APPROVED partners per category"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyMoneyDto"
+            }
+          },
+          "topPartners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopPartnerDto"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "periodDays",
+          "gmvMinor",
+          "commissionMinor",
+          "taxOnCommissionMinor",
+          "subscriptionMinor",
+          "payoutsDueMinor",
+          "transactions",
+          "takeRatePct",
+          "partnersByCategory",
+          "daily",
+          "topPartners"
+        ]
+      },
+      "UpdateVendorCommissionDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionPlanId"
+              }
+            ]
+          },
+          "rateOverridePct": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Negotiated rate; null or omitted = plan rate"
+          }
+        },
+        "required": [
+          "plan"
         ]
       }
     }

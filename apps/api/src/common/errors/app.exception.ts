@@ -14,6 +14,8 @@ export const ERROR_TITLES: Record<ApiErrorCode, string> = {
   CONFLICT: 'Conflict',
   RATE_LIMITED: 'Too many requests',
   VENDOR_NOT_APPROVED: 'Vendor not approved',
+  INSUFFICIENT_FUNDS: 'Insufficient wallet balance',
+  CONNECTOR_UNAVAILABLE: 'Connector unavailable',
   INTERNAL: 'Internal server error',
 };
 
@@ -53,6 +55,14 @@ export const Errors = {
       HttpStatus.FORBIDDEN,
       `Your vendor account is ${status}. This action is available once the platform has approved your business.`,
     ),
+  insufficientFunds: (requiredMinor: number, balanceMinor: number) =>
+    new AppException(
+      'INSUFFICIENT_FUNDS',
+      HttpStatus.PAYMENT_REQUIRED,
+      `Wallet balance ${balanceMinor} is below the required ${requiredMinor} (minor units). Top up to continue.`,
+    ),
+  connectorUnavailable: (detail = 'The connector is not available') =>
+    new AppException('CONNECTOR_UNAVAILABLE', HttpStatus.CONFLICT, detail),
   internal: (detail = 'An unexpected error occurred') =>
     new AppException('INTERNAL', HttpStatus.INTERNAL_SERVER_ERROR, detail),
 };

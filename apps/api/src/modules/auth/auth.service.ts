@@ -86,6 +86,8 @@ export class AuthService {
         status: 'PENDING',
         ocpiPartyId,
         acceptedTermsVersion: req.acceptedTermsVersion,
+        categories: req.company.categories?.length ? [...new Set(req.company.categories)] : ['CHARGING_NETWORK'],
+        commissionPlan: req.commissionPlan ?? 'STARTER',
       });
       const user = await this.users.insert(
         {
@@ -104,7 +106,11 @@ export class AuthService {
           action: 'vendor.registered',
           entityType: 'vendor',
           entityId: vendorRow.id,
-          metadata: { name: vendorRow.name },
+          metadata: {
+            name: vendorRow.name,
+            categories: vendorRow.categories,
+            commissionPlan: vendorRow.commissionPlan,
+          },
         },
         tx,
       );

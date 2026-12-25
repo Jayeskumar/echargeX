@@ -8,18 +8,28 @@ import {
   ACCESS_TYPES,
   AMENITIES,
   API_KEY_SCOPES,
+  BOOKING_STATUSES,
+  COMMISSION_PLAN_IDS,
   CONNECTOR_STATUSES,
   CONNECTOR_TYPES,
   ISSUE_CATEGORIES,
   ISSUE_STATUSES,
+  LEDGER_KINDS,
+  PARTNER_CATEGORIES,
+  PAYMENT_METHODS,
   POWER_TYPES,
+  SESSION_STATUSES,
   USER_ROLES,
   VENDOR_STATUSES,
+  WALLET_TXN_TYPES,
+  type CostBreakdown,
   type OpeningHours,
   type PostalAddress,
+  type Tariff,
 } from '@echargex/shared';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   char,
   check,
@@ -73,6 +83,21 @@ export const issueStatusEnum = pgEnum('issue_status', ISSUE_STATUSES);
 export const apiKeyScopeEnum = pgEnum('api_key_scope', API_KEY_SCOPES);
 export const actorTypeEnum = pgEnum('actor_type', ['USER', 'API_KEY', 'SYSTEM']);
 export const statusSourceEnum = pgEnum('status_source', ['VENDOR_PORTAL', 'INTEGRATION', 'SEED', 'SYSTEM']);
+// Commerce (super app) — see packages/shared/src/commerce.ts
+export const partnerCategoryEnum = pgEnum('partner_category', PARTNER_CATEGORIES);
+export const commissionPlanEnum = pgEnum('commission_plan', COMMISSION_PLAN_IDS);
+export const walletTxnTypeEnum = pgEnum('wallet_txn_type', WALLET_TXN_TYPES);
+export const paymentMethodEnum = pgEnum('payment_method', PAYMENT_METHODS);
+export const sessionStatusEnum = pgEnum('session_status', SESSION_STATUSES);
+export const sessionPaymentStatusEnum = pgEnum('session_payment_status', ['UNPAID', 'PAID', 'REFUNDED']);
+export const bookingStatusEnum = pgEnum('booking_status', BOOKING_STATUSES);
+export const bookingPaymentStatusEnum = pgEnum('booking_payment_status', ['PAID', 'REFUNDED']);
+export const ledgerKindEnum = pgEnum('ledger_kind', LEDGER_KINDS);
+export const payoutStatusEnum = pgEnum('payout_status', ['SCHEDULED', 'PAID', 'FAILED']);
+export const walletRefKindEnum = pgEnum('wallet_ref_kind', ['SESSION', 'BOOKING', 'TOP_UP']);
+
+/** Money: integer minor units (paise/cents). JS numbers are exact up to 2^53, far above any wallet. */
+const money = (name: string) => bigint(name, { mode: 'number' });
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
@@ -106,10 +131,21 @@ export const vendors = pgTable(
     ratingCount: integer('rating_count').notNull().default(0),
     acceptedTermsVersion: text('accepted_terms_version'),
     approvedAt: timestamp('approved_at', { withTimezone: true, mode: 'date' }),
+    categories: partnerCategoryEnum('categories')
+      .array()
+      .notNull()
+      .default(sql`'{CHARGING_NETWORK}'::partner_category[]`),
+    commissionPlan: commissionPlanEnum('commission_plan').notNull().default('STARTER'),
+    commissionRateOverridePct: numeric('commission_rate_override_pct', { precision: 5, scale: 2, mode: 'number' }),
     ...timestamps,
   },
   (t) => [
     uniqueIndex('vendors_tax_id_uq').on(t.taxId),
+    index('vendors_categories_gin_idx').using('gin', t.categories),
+    check(
+      'vendors_commission_override_chk',
+      sql`${t.commissionRateOverridePct} IS NULL OR ${t.commissionRateOverridePct} BETWEEN 0 AND 100`,
+    ),
     uniqueIndex('vendors_ocpi_party_id_uq').on(t.ocpiPartyId),
     index('vendors_status_idx').on(t.status),
     index('vendors_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
@@ -395,6 +431,212 @@ export const auditLog = pgTable(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// Commerce: marketplace, wallet, charging sessions, bookings, ledger, payouts
+// ---------------------------------------------------------------------------
+
+export const partnerServices = pgTable(
+  'partner_services',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id, { onDelete: 'cascade' }),
+    category: partnerCategoryEnum('category').notNull(),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    priceMinor: money('price_minor').notNull(),
+    currency: char('currency', { length: 3 }).notNull().default('INR'),
+    durationMinutes: integer('duration_minutes'),
+    serviceArea: text('service_area').notNull(),
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
+    /** NULL when the service has no fixed location (PostGIS constructors are STRICT). */
+    geog: geographyPoint('geog').generatedAlwaysAs(sql`(ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography)`),
+    photoUrl: text('photo_url'),
+    ratingAvg: real('rating_avg').notNull().default(0),
+    ratingCount: integer('rating_count').notNull().default(0),
+    isPublished: boolean('is_published').notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index('partner_services_vendor_idx').on(t.vendorId),
+    index('partner_services_category_published_idx').on(t.category, t.isPublished),
+    index('partner_services_geog_gist_idx').using('gist', t.geog),
+    index('partner_services_title_trgm_idx').using('gin', sql`${t.title} gin_trgm_ops`),
+    check('partner_services_price_chk', sql`${t.priceMinor} >= 0`),
+    check('partner_services_location_chk', sql`(${t.lat} IS NULL) = (${t.lng} IS NULL)`),
+  ],
+);
+
+export const wallets = pgTable('wallets', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** May dip below zero only when a charging session costs more than the remaining balance. */
+  balanceMinor: money('balance_minor').notNull().default(0),
+  currency: char('currency', { length: 3 }).notNull().default('INR'),
+  rewardPoints: integer('reward_points').notNull().default(0),
+  ...timestamps,
+});
+
+export const walletTransactions = pgTable(
+  'wallet_transactions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: walletTxnTypeEnum('type').notNull(),
+    /** Signed: positive = credit, negative = debit. */
+    amountMinor: money('amount_minor').notNull(),
+    currency: char('currency', { length: 3 }).notNull().default('INR'),
+    description: text('description').notNull(),
+    referenceKind: walletRefKindEnum('reference_kind'),
+    referenceId: uuid('reference_id'),
+    balanceAfterMinor: money('balance_after_minor').notNull(),
+    paymentMethod: paymentMethodEnum('payment_method'),
+    paymentReference: text('payment_reference'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('wallet_transactions_user_created_idx').on(t.userId, t.createdAt),
+    index('wallet_transactions_reference_idx').on(t.referenceId),
+  ],
+);
+
+/**
+ * Station/connector/vendor details are snapshotted so financial history survives station edits
+ * and deletions (station_id / connector_id intentionally carry no FK).
+ */
+export const chargingSessions = pgTable(
+  'charging_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id),
+    stationId: uuid('station_id').notNull(),
+    connectorId: uuid('connector_id').notNull(),
+    stationName: text('station_name').notNull(),
+    vendorName: text('vendor_name').notNull(),
+    connectorType: connectorTypeEnum('connector_type').notNull(),
+    evseId: text('evse_id').notNull(),
+    maxPowerKw: real('max_power_kw').notNull(),
+    batteryKwh: real('battery_kwh'),
+    status: sessionStatusEnum('status').notNull(),
+    reservedMinutes: smallint('reserved_minutes').notNull().default(0),
+    reservedUntil: timestamp('reserved_until', { withTimezone: true, mode: 'date' }),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
+    endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
+    energyKwh: numeric('energy_kwh', { precision: 10, scale: 3, mode: 'number' }).notNull().default(0),
+    /** Wall-clock minutes (one decimal), as in the shared contract / mobile demo backend. */
+    durationMinutes: real('duration_minutes').notNull().default(0),
+    socGainedPct: real('soc_gained_pct'),
+    tariff: jsonb('tariff').$type<Tariff>().notNull(),
+    cost: jsonb('cost').$type<CostBreakdown>().notNull(),
+    totalMinor: money('total_minor').notNull().default(0),
+    currency: char('currency', { length: 3 }).notNull(),
+    paymentStatus: sessionPaymentStatusEnum('payment_status').notNull().default('UNPAID'),
+    ...timestamps,
+  },
+  (t) => [
+    index('charging_sessions_user_created_idx').on(t.userId, t.createdAt),
+    index('charging_sessions_vendor_created_idx').on(t.vendorId, t.createdAt),
+    // At most one live session per driver and per connector (backs the row-lock checks).
+    uniqueIndex('charging_sessions_one_active_per_user_uq')
+      .on(t.userId)
+      .where(sql`${t.status} IN ('RESERVED', 'CHARGING')`),
+    uniqueIndex('charging_sessions_one_active_per_connector_uq')
+      .on(t.connectorId)
+      .where(sql`${t.status} IN ('RESERVED', 'CHARGING')`),
+    index('charging_sessions_reserved_until_idx')
+      .on(t.reservedUntil)
+      .where(sql`${t.status} = 'RESERVED'`),
+  ],
+);
+
+export const serviceBookings = pgTable(
+  'service_bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Snapshotted (no FK) so bookings survive service deletion. */
+    serviceId: uuid('service_id').notNull(),
+    serviceTitle: text('service_title').notNull(),
+    category: partnerCategoryEnum('category').notNull(),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true, mode: 'date' }).notNull(),
+    address: text('address'),
+    notes: text('notes'),
+    status: bookingStatusEnum('status').notNull().default('CONFIRMED'),
+    amountMinor: money('amount_minor').notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    paymentStatus: bookingPaymentStatusEnum('payment_status').notNull().default('PAID'),
+    ...timestamps,
+  },
+  (t) => [
+    index('service_bookings_vendor_scheduled_idx').on(t.vendorId, t.scheduledAt),
+    index('service_bookings_user_created_idx').on(t.userId, t.createdAt),
+    check('service_bookings_amount_chk', sql`${t.amountMinor} >= 0`),
+  ],
+);
+
+/** Append-only partner ledger: one row per paid transaction (refunds are negative rows). */
+export const ledgerEntries = pgTable(
+  'ledger_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id),
+    kind: ledgerKindEnum('kind').notNull(),
+    referenceId: uuid('reference_id').notNull(),
+    description: text('description').notNull(),
+    grossMinor: money('gross_minor').notNull(),
+    commissionMinor: money('commission_minor').notNull(),
+    taxOnCommissionMinor: money('tax_on_commission_minor').notNull(),
+    netMinor: money('net_minor').notNull(),
+    /** Plan and effective rate applied when the entry was written. */
+    plan: commissionPlanEnum('plan').notNull(),
+    ratePct: numeric('rate_pct', { precision: 5, scale: 2, mode: 'number' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('ledger_entries_vendor_occurred_idx').on(t.vendorId, t.occurredAt),
+    index('ledger_entries_occurred_idx').on(t.occurredAt),
+    index('ledger_entries_reference_idx').on(t.referenceId),
+  ],
+);
+
+export const payouts = pgTable(
+  'payouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id),
+    amountMinor: money('amount_minor').notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    status: payoutStatusEnum('status').notNull().default('SCHEDULED'),
+    periodFrom: timestamp('period_from', { withTimezone: true, mode: 'date' }).notNull(),
+    periodTo: timestamp('period_to', { withTimezone: true, mode: 'date' }).notNull(),
+    paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
+    reference: text('reference'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [index('payouts_vendor_period_idx').on(t.vendorId, t.periodTo)],
+);
+
 export type VendorRow = typeof vendors.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type StationRow = typeof stations.$inferSelect;
@@ -404,3 +646,10 @@ export type VehicleRow = typeof vehicles.$inferSelect;
 export type IssueRow = typeof issues.$inferSelect;
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
+export type PartnerServiceRow = typeof partnerServices.$inferSelect;
+export type WalletRow = typeof wallets.$inferSelect;
+export type WalletTransactionRow = typeof walletTransactions.$inferSelect;
+export type ChargingSessionRow = typeof chargingSessions.$inferSelect;
+export type ServiceBookingRow = typeof serviceBookings.$inferSelect;
+export type LedgerEntryRow = typeof ledgerEntries.$inferSelect;
+export type PayoutRow = typeof payouts.$inferSelect;

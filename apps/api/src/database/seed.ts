@@ -5,7 +5,29 @@ import { Pool } from 'pg';
 import { hashPassword } from '../common/security/password';
 import { type Database } from './database.types';
 import * as schema from './schema';
-import { connectors, reviews, stations, users, vehicles, vendors } from './schema';
+import {
+  chargingSessions,
+  connectors,
+  ledgerEntries,
+  partnerServices,
+  payouts,
+  reviews,
+  serviceBookings,
+  stations,
+  users,
+  vehicles,
+  vendors,
+  walletTransactions,
+  wallets,
+} from './schema';
+import { type PoolConfig } from 'pg';
+import { pgSslFromEnv } from './ssl';
+
+/** Commerce collections of the shared dataset; optional so older dataset builds still seed. */
+type CommerceCollections = Pick<
+  SeedDataset,
+  'customers' | 'services' | 'wallets' | 'walletTransactions' | 'sessions' | 'bookings' | 'ledger' | 'payouts'
+>;
 
 /** Marker hash for accounts that can never log in (seeded reviewers). verifyPassword() rejects it. */
 const DISABLED_PASSWORD_HASH = '!disabled-seed-account';
@@ -23,6 +45,12 @@ export interface SeedSummary {
   connectors: number;
   reviews: number;
   users: number;
+  services: number;
+  walletTransactions: number;
+  sessions: number;
+  bookings: number;
+  ledgerEntries: number;
+  payouts: number;
 }
 
 /**
@@ -36,11 +64,15 @@ export async function seedDatabase(
   opts: { timeZone?: string } = {},
 ): Promise<SeedSummary> {
   const timeZone = opts.timeZone ?? 'Asia/Kolkata';
+  const extra: Partial<CommerceCollections> = dataset;
+  const customers = extra.customers ?? [];
   const passwordHashes = new Map<string, string>();
   for (const u of dataset.users) passwordHashes.set(u.id, await hashPassword(u.password));
+  // Synthetic customers share one hash (Argon2id is deliberately slow; they are not demo logins).
+  const customerHash = customers.length ? await hashPassword(customers[0]!.password) : DISABLED_PASSWORD_HASH;
 
   // Reviewers referenced by reviews but not part of the demo login accounts.
-  const known = new Set(dataset.users.map((u) => u.id));
+  const known = new Set([...dataset.users, ...customers].map((u) => u.id));
   const reviewers = new Map<string, string>();
   for (const r of dataset.reviews) if (!known.has(r.userId)) reviewers.set(r.userId, r.userName);
 
@@ -64,6 +96,9 @@ export async function seedDatabase(
             statusReason: v.statusReason ?? null,
             ocpiPartyId: v.ocpiPartyId ?? null,
             approvedAt: v.status === 'APPROVED' ? new Date(v.createdAt) : null,
+            categories: v.categories?.length ? v.categories : ['CHARGING_NETWORK' as const],
+            commissionPlan: v.commissionPlan ?? 'STARTER',
+            commissionRateOverridePct: v.commissionRateOverridePct ?? null,
             createdAt: new Date(v.createdAt),
             updatedAt: new Date(v.updatedAt),
           })),
@@ -83,6 +118,9 @@ export async function seedDatabase(
             status: sql`excluded.status`,
             statusReason: sql`excluded.status_reason`,
             ocpiPartyId: sql`excluded.ocpi_party_id`,
+            categories: sql`excluded.categories`,
+            commissionPlan: sql`excluded.commission_plan`,
+            commissionRateOverridePct: sql`excluded.commission_rate_override_pct`,
           },
         });
     }
@@ -92,6 +130,17 @@ export async function seedDatabase(
         id: u.id,
         email: u.email.toLowerCase(),
         passwordHash: passwordHashes.get(u.id)!,
+        name: u.name,
+        phone: u.phone ?? null,
+        role: u.role,
+        vendorId: u.vendorId ?? null,
+        avatarUrl: u.avatarUrl ?? null,
+        createdAt: new Date(u.createdAt),
+      })),
+      ...customers.map((u) => ({
+        id: u.id,
+        email: u.email.toLowerCase(),
+        passwordHash: customerHash,
         name: u.name,
         phone: u.phone ?? null,
         role: u.role,
@@ -301,6 +350,8 @@ export async function seedDatabase(
             FROM vendors vd LEFT JOIN stations st ON st.vendor_id = vd.id LEFT JOIN reviews r ON r.station_id = st.id
             GROUP BY vd.id) a
       WHERE a.id = v.id`);
+
+    await seedCommerce(tx, extra);
   });
 
   return {
@@ -308,8 +359,215 @@ export async function seedDatabase(
     stations: dataset.stations.length,
     connectors: connectorRows(dataset),
     reviews: dataset.reviews.length,
-    users: dataset.users.length + reviewers.size,
+    users: dataset.users.length + customers.length + reviewers.size,
+    services: extra.services?.length ?? 0,
+    walletTransactions: extra.walletTransactions?.length ?? 0,
+    sessions: extra.sessions?.length ?? 0,
+    bookings: extra.bookings?.length ?? 0,
+    ledgerEntries: extra.ledger?.length ?? 0,
+    payouts: extra.payouts?.length ?? 0,
   };
+}
+
+type SeedTx = Parameters<Parameters<Database['transaction']>[0]>[0];
+const date = (v: string | undefined): Date | null => (v ? new Date(v) : null);
+
+/**
+ * Commerce history. Services are upserted (catalogue); money rows (wallets, transactions, sessions,
+ * bookings, ledger, payouts) are insert-only so re-seeding never rewrites balances or history created
+ * through the API.
+ */
+async function seedCommerce(tx: SeedTx, d: Partial<CommerceCollections>): Promise<void> {
+  for (const batch of chunks(d.services ?? [])) {
+    await tx
+      .insert(partnerServices)
+      .values(
+        batch.map((s) => ({
+          id: s.id,
+          vendorId: s.vendorId,
+          category: s.category,
+          title: s.title,
+          description: s.description,
+          priceMinor: s.priceMinor,
+          currency: s.currency,
+          durationMinutes: s.durationMinutes ?? null,
+          serviceArea: s.serviceArea,
+          lat: s.location?.lat ?? null,
+          lng: s.location?.lng ?? null,
+          photoUrl: s.photoUrl ?? null,
+          ratingAvg: s.rating.average,
+          ratingCount: s.rating.count,
+          isPublished: s.isPublished,
+          createdAt: new Date(s.createdAt),
+          updatedAt: new Date(s.updatedAt),
+        })),
+      )
+      .onConflictDoUpdate({
+        target: partnerServices.id,
+        set: {
+          vendorId: sql`excluded.vendor_id`,
+          category: sql`excluded.category`,
+          title: sql`excluded.title`,
+          description: sql`excluded.description`,
+          priceMinor: sql`excluded.price_minor`,
+          durationMinutes: sql`excluded.duration_minutes`,
+          serviceArea: sql`excluded.service_area`,
+          lat: sql`excluded.lat`,
+          lng: sql`excluded.lng`,
+          photoUrl: sql`excluded.photo_url`,
+          ratingAvg: sql`excluded.rating_avg`,
+          ratingCount: sql`excluded.rating_count`,
+          isPublished: sql`excluded.is_published`,
+        },
+      });
+  }
+
+  for (const batch of chunks(d.wallets ?? [])) {
+    await tx
+      .insert(wallets)
+      .values(
+        batch.map((w) => ({
+          userId: w.userId,
+          balanceMinor: w.balanceMinor,
+          currency: w.currency,
+          rewardPoints: w.rewardPoints,
+          updatedAt: new Date(w.updatedAt),
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  for (const batch of chunks(d.walletTransactions ?? [])) {
+    await tx
+      .insert(walletTransactions)
+      .values(
+        batch.map((t) => ({
+          id: t.id,
+          userId: t.userId,
+          type: t.type,
+          amountMinor: t.amountMinor,
+          currency: t.currency,
+          description: t.description,
+          referenceKind: t.reference?.kind ?? null,
+          referenceId: t.reference?.id ?? null,
+          balanceAfterMinor: t.balanceAfterMinor,
+          paymentReference: t.type === 'TOP_UP' ? `SIMULATED-SEED-${t.id.slice(0, 8).toUpperCase()}` : null,
+          createdAt: new Date(t.createdAt),
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  for (const batch of chunks(d.sessions ?? [])) {
+    await tx
+      .insert(chargingSessions)
+      .values(
+        batch.map((s) => ({
+          id: s.id,
+          userId: s.userId,
+          vendorId: s.vendorId,
+          stationId: s.stationId,
+          connectorId: s.connectorId,
+          stationName: s.stationName,
+          vendorName: s.vendorName,
+          connectorType: s.connectorType,
+          evseId: s.evseId,
+          maxPowerKw: s.maxPowerKw,
+          status: s.status,
+          reservedMinutes: s.reservedMinutes,
+          reservedUntil: date(s.reservedUntil),
+          startedAt: date(s.startedAt),
+          endedAt: date(s.endedAt),
+          energyKwh: s.energyKwh,
+          durationMinutes: s.durationMinutes,
+          socGainedPct: s.socGainedPct ?? null,
+          tariff: s.tariff,
+          cost: s.cost,
+          totalMinor: s.cost.totalMinor,
+          currency: s.currency,
+          paymentStatus: s.paymentStatus,
+          createdAt: new Date(s.createdAt),
+          updatedAt: new Date(s.updatedAt),
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  for (const batch of chunks(d.bookings ?? [])) {
+    await tx
+      .insert(serviceBookings)
+      .values(
+        batch.map((b) => ({
+          id: b.id,
+          serviceId: b.serviceId,
+          serviceTitle: b.serviceTitle,
+          category: b.category,
+          vendorId: b.vendorId,
+          userId: b.userId,
+          scheduledAt: new Date(b.scheduledAt),
+          address: b.address ?? null,
+          notes: b.notes ?? null,
+          status: b.status,
+          amountMinor: b.amountMinor,
+          currency: b.currency,
+          paymentStatus: b.paymentStatus,
+          createdAt: new Date(b.createdAt),
+          updatedAt: new Date(b.updatedAt),
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  const ledger = d.ledger ?? [];
+  if (ledger.length) {
+    // Plan/rate at write time are not part of the shared LedgerEntry; derive them from the vendor.
+    const terms = new Map(
+      (await tx.select({ id: vendors.id, plan: vendors.commissionPlan }).from(vendors)).map((v) => [v.id, v.plan]),
+    );
+    for (const batch of chunks(ledger)) {
+      await tx
+        .insert(ledgerEntries)
+        .values(
+          batch.map((l) => ({
+            id: l.id,
+            vendorId: l.vendorId,
+            kind: l.kind,
+            referenceId: l.referenceId,
+            description: l.description,
+            grossMinor: l.grossMinor,
+            commissionMinor: l.commissionMinor,
+            taxOnCommissionMinor: l.taxOnCommissionMinor,
+            netMinor: l.netMinor,
+            plan: terms.get(l.vendorId) ?? 'STARTER',
+            ratePct: l.grossMinor !== 0 ? Math.round((l.commissionMinor / l.grossMinor) * 10_000) / 100 : 0,
+            currency: l.currency,
+            occurredAt: new Date(l.occurredAt),
+            createdAt: new Date(l.occurredAt),
+          })),
+        )
+        .onConflictDoNothing();
+    }
+  }
+
+  for (const batch of chunks(d.payouts ?? [])) {
+    await tx
+      .insert(payouts)
+      .values(
+        batch.map((p) => ({
+          id: p.id,
+          vendorId: p.vendorId,
+          amountMinor: p.amountMinor,
+          currency: p.currency,
+          status: p.status,
+          periodFrom: new Date(p.periodFrom),
+          periodTo: new Date(p.periodTo),
+          paidAt: date(p.paidAt),
+          reference: p.reference ?? null,
+          createdAt: new Date(p.periodTo),
+        })),
+      )
+      .onConflictDoNothing();
+  }
 }
 
 const connectorRows = (d: SeedDataset): number => d.stations.reduce((n, s) => n + s.connectors.length, 0);
@@ -317,9 +575,9 @@ const connectorRows = (d: SeedDataset): number => d.stations.reduce((n, s) => n 
 export async function seedFromUrl(
   databaseUrl: string,
   dataset: SeedDataset,
-  opts: { timeZone?: string } = {},
+  opts: { timeZone?: string; ssl?: PoolConfig['ssl'] } = {},
 ): Promise<SeedSummary> {
-  const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+  const pool = new Pool({ connectionString: databaseUrl, max: 2, ssl: opts.ssl ?? pgSslFromEnv() });
   try {
     return await seedDatabase(drizzle(pool, { schema }), dataset, opts);
   } finally {
