@@ -91,6 +91,7 @@
       "/node_modules/",
       "/android/",
       "/ios/"
-    ]
+    ],
+    "resolver": "react-native-reanimated/jest/resolver"
   }
 }

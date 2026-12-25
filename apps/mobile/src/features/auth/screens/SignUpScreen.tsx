@@ -58,7 +58,7 @@ export default function SignUpScreen() {
     <Screen keyboardAvoiding edges={['bottom']} testID="sign-up-screen">
       <Stack.Screen options={{ title: '' }} />
       <View style={{ width: '100%', maxWidth: t.layout.maxContentWidth, alignSelf: 'center', gap: t.spacing.lg }}>
-        <AuthHeader title={tr('signUp.title')} subtitle={tr('signUp.subtitle')} />
+        <AuthHeader showServices title={tr('signUp.title')} subtitle={tr('signUp.subtitle')} />
 
         {register.isError ? (
           <Banner

@@ -67,7 +67,7 @@ export default function SignInScreen() {
     <Screen keyboardAvoiding edges={['bottom']} testID="sign-in-screen">
       <Stack.Screen options={{ title: '' }} />
       <View style={{ width: '100%', maxWidth: t.layout.maxContentWidth, alignSelf: 'center', gap: t.spacing.lg }}>
-        <AuthHeader title={tr('signIn.title')} subtitle={redirect ? tr('signIn.subtitleRedirect') : tr('signIn.subtitle')} />
+        <AuthHeader showServices title={tr('signIn.title')} subtitle={redirect ? tr('signIn.subtitleRedirect') : tr('signIn.subtitle')} />
 
         {login.isError ? (
           <Banner tone="danger" icon="alert-circle-outline" title={tr('signIn.errorTitle')} message={getErrorMessage(login.error)} />

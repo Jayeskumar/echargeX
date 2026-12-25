@@ -74,6 +74,7 @@ export function Button({
           borderWidth: p.border ? StyleSheet.hairlineWidth * 2 : 0,
           opacity: isDisabled ? 0.5 : pressed && variant !== 'outline' && variant !== 'ghost' ? 0.92 : 1,
           alignSelf: fullWidth ? 'stretch' : 'auto',
+          transform: [{ scale: pressed && !isDisabled ? 0.98 : 1 }],
         },
         style,
       ]}

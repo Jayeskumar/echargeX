@@ -177,7 +177,10 @@ if (groups.has('markers')) {
 /* ------------------------------------------------------------------ */
 if (groups.has('illustrations')) {
   console.log('illustrations');
+  // Optional name filter: node render-assets.mjs illustrations onboarding-1 onboarding-2
+  const onlyIllustrations = args.filter((a) => a in ILLUSTRATIONS);
   for (const [name, it] of Object.entries(ILLUSTRATIONS)) {
+    if (onlyIllustrations.length && !onlyIllustrations.includes(name)) continue;
     const svg = it.build();
     saveSvg(`illustrations/${name}.svg`, svg);
     const png = await r.render(svg, { width: it.width, height: it.height });

@@ -1,3 +1,4 @@
+import type { PartnerCategory } from '@echargex/shared';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 /** Raw brand palette. Feature code must use semantic colours from `useTheme().colors` instead. */
@@ -33,7 +34,41 @@ export const palette = {
   slate800: '#1E293B',
   white: '#FFFFFF',
   black: '#000000',
+  // Super-app accents (partner categories, promo surfaces).
+  violet500: '#7C5CFF',
+  violet100: '#ECE8FF',
+  violet900: '#2A1F66',
+  teal500: '#14B8A6',
+  teal100: '#D5F5F1',
+  teal900: '#0B3F3A',
+  pink500: '#E5489A',
+  pink100: '#FCE4F1',
+  pink900: '#4F1636',
+  orange500: '#F97316',
+  orange100: '#FFEAD9',
+  orange900: '#4D2308',
+  cyan500: '#06B6D4',
+  cyan100: '#D6F6FB',
+  cyan900: '#0A3A45',
+  indigo500: '#4F5BD5',
+  indigo100: '#E4E6FA',
+  indigo900: '#1E2358',
 } as const;
+
+/** Accent set for one partner category (chips, tiles, map pins, headers). */
+export interface CategoryColor {
+  /** Solid accent (icons on soft bg, active borders, pins). */
+  accent: string;
+  /** Tinted background for tiles / chips. */
+  soft: string;
+  /** Foreground that passes contrast on `soft`. */
+  onSoft: string;
+}
+
+/** A LinearGradient-ready colour tuple (`<LinearGradient colors={theme.gradients.wallet} />`). */
+export type GradientStops = readonly [string, string, ...string[]];
+
+export type GradientName = 'brand' | 'hero' | 'wallet' | 'rewards' | 'partner' | 'promo' | 'night' | 'success' | 'warning' | 'danger';
 
 export type Tone = 'brand' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -72,6 +107,20 @@ export interface ThemeColors {
   tabBarBorder: string;
   inputBg: string;
   shadow: string;
+  /** Accent colours per partner category (`colors.category.BATTERY_SWAP.accent`). */
+  category: Record<PartnerCategory, CategoryColor>;
+  /** Text / icons drawn on top of `gradients.*` surfaces (always light). */
+  onGradient: string;
+  /** Muted text on gradient surfaces. */
+  onGradientMuted: string;
+  /** Translucent white layer for chips/tiles placed on gradients. */
+  glass: string;
+  /** 1px highlight on the top edge of elevated dark surfaces (fakes light from above). */
+  highlight: string;
+  /** Scrim behind bottom sheets / modals (slightly stronger than `overlay`). */
+  scrim: string;
+  /** Track colour for progress rings / bars. */
+  track: string;
 }
 
 const light: ThemeColors = {
@@ -120,6 +169,22 @@ const light: ThemeColors = {
   tabBarBorder: palette.slate200,
   inputBg: palette.white,
   shadow: '#0A1628',
+  category: {
+    CHARGING_NETWORK: { accent: palette.green600, soft: palette.green100, onSoft: '#00804F' },
+    BATTERY_SWAP: { accent: palette.blue500, soft: palette.blue100, onSoft: palette.blue600 },
+    EV_SERVICE: { accent: palette.orange500, soft: palette.orange100, onSoft: '#B4500A' },
+    HOME_CHARGER_INSTALL: { accent: palette.violet500, soft: palette.violet100, onSoft: '#5536E0' },
+    ROADSIDE_ASSISTANCE: { accent: palette.red500, soft: palette.red100, onSoft: '#B4282D' },
+    EV_RENTAL: { accent: palette.teal500, soft: palette.teal100, onSoft: '#0B7A6E' },
+    INSURANCE: { accent: palette.indigo500, soft: palette.indigo100, onSoft: '#3540B0' },
+    ACCESSORIES: { accent: palette.pink500, soft: palette.pink100, onSoft: '#B3246F' },
+  },
+  onGradient: palette.white,
+  onGradientMuted: 'rgba(255,255,255,0.78)',
+  glass: 'rgba(255,255,255,0.18)',
+  highlight: 'rgba(255,255,255,0.9)',
+  scrim: 'rgba(10,22,40,0.55)',
+  track: palette.slate200,
 };
 
 const dark: ThemeColors = {
@@ -168,9 +233,57 @@ const dark: ThemeColors = {
   tabBarBorder: palette.navy700,
   inputBg: palette.navy800,
   shadow: '#000000',
+  category: {
+    CHARGING_NETWORK: { accent: palette.green400, soft: palette.green900, onSoft: palette.green400 },
+    BATTERY_SWAP: { accent: '#6FA0FF', soft: palette.blue900, onSoft: '#8DB4FF' },
+    EV_SERVICE: { accent: '#FF9A4D', soft: palette.orange900, onSoft: '#FFB37A' },
+    HOME_CHARGER_INSTALL: { accent: '#9D85FF', soft: palette.violet900, onSoft: '#B7A6FF' },
+    ROADSIDE_ASSISTANCE: { accent: '#FF6B70', soft: palette.red900, onSoft: '#FF8A8E' },
+    EV_RENTAL: { accent: '#2DD4BF', soft: palette.teal900, onSoft: '#5EEAD4' },
+    INSURANCE: { accent: '#8A93FF', soft: palette.indigo900, onSoft: '#A9B0FF' },
+    ACCESSORIES: { accent: '#F472B6', soft: palette.pink900, onSoft: '#F9A8D4' },
+  },
+  onGradient: palette.white,
+  onGradientMuted: 'rgba(255,255,255,0.74)',
+  glass: 'rgba(255,255,255,0.12)',
+  highlight: 'rgba(255,255,255,0.06)',
+  scrim: 'rgba(0,0,0,0.66)',
+  track: palette.navy700,
 };
 
 export const colorSchemes = { light, dark } as const;
+
+/**
+ * Brand gradients (diagonal, top-left → bottom-right by default). All of them keep white text
+ * above 4.5:1 contrast across the whole surface, so `colors.onGradient` is always safe on them.
+ */
+const lightGradients: Record<GradientName, GradientStops> = {
+  brand: ['#00C27A', '#00A3A0', '#1E6BFF'],
+  hero: ['#0A1628', '#123B5E', '#007A5A'],
+  wallet: ['#0B2559', '#1557D6', '#00A366'],
+  rewards: ['#7C5CFF', '#C2417F', '#F5A524'],
+  partner: ['#111F36', '#273A5C', '#00A366'],
+  promo: ['#1557D6', '#7C5CFF'],
+  night: ['#050B16', '#111F36'],
+  success: ['#00A366', '#00804F'],
+  warning: ['#D98A0B', '#A86605'],
+  danger: ['#E5484D', '#B4282D'],
+};
+
+const darkGradients: Record<GradientName, GradientStops> = {
+  brand: ['#00A366', '#00807E', '#1557D6'],
+  hero: ['#0A1628', '#0F3350', '#00684C'],
+  wallet: ['#0A1E47', '#1446B0', '#008556'],
+  rewards: ['#5F45D6', '#A3356A', '#C98516'],
+  partner: ['#0A1628', '#1A2B47', '#00855A'],
+  promo: ['#1446B0', '#5F45D6'],
+  night: ['#050B16', '#0A1628'],
+  success: ['#008556', '#006A40'],
+  warning: ['#B8740A', '#8A5704'],
+  danger: ['#C8353A', '#8F1F23'],
+};
+
+export const gradientSchemes = { light: lightGradients, dark: darkGradients } as const;
 
 export const spacing = {
   none: 0,
@@ -193,6 +306,8 @@ export const radii = {
   lg: 14,
   xl: 20,
   xxl: 28,
+  /** Hero / wallet cards and bottom sheets. */
+  xxxl: 36,
   pill: 999,
 } as const;
 export type RadiusToken = keyof typeof radii;
@@ -210,7 +325,11 @@ export type TypographyVariant =
   | 'captionStrong'
   | 'label'
   | 'overline'
-  | 'mono';
+  | 'mono'
+  /** 40pt hero numbers (wallet balance, live kWh). Pair with `tabular`. */
+  | 'hero'
+  /** 20pt semibold amount / stat value. Pair with `tabular`. */
+  | 'amount';
 
 export const typography: Record<TypographyVariant, TextStyle> = {
   display: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5 },
@@ -226,17 +345,32 @@ export const typography: Record<TypographyVariant, TextStyle> = {
   label: { fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 },
   overline: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase' },
   mono: { fontSize: 13, lineHeight: 18, fontWeight: '500', fontFamily: 'monospace' },
+  hero: { fontSize: 40, lineHeight: 46, fontWeight: '800', letterSpacing: -1 },
+  amount: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
 };
 
 export type ElevationLevel = 0 | 1 | 2 | 3;
 
-export function elevation(level: ElevationLevel, shadowColor: string): ViewStyle {
+/**
+ * Platform shadow for an elevation level. On dark backgrounds a faint navy shadow is invisible, so
+ * pass `scheme: 'dark'` (the theme's `elevation()` does) to get deeper, wider black shadows.
+ * Pair dark elevated surfaces with `colors.surfaceElevated` + a `colors.highlight` top border.
+ */
+export function elevation(level: ElevationLevel, shadowColor: string, scheme: 'light' | 'dark' = 'light'): ViewStyle {
   if (level === 0) return {};
-  const map = {
-    1: { opacity: 0.06, radius: 6, height: 2, elevation: 2 },
-    2: { opacity: 0.1, radius: 12, height: 4, elevation: 5 },
-    3: { opacity: 0.16, radius: 20, height: 8, elevation: 10 },
-  }[level];
+  const map = (
+    scheme === 'dark'
+      ? {
+          1: { opacity: 0.35, radius: 8, height: 3, elevation: 3 },
+          2: { opacity: 0.45, radius: 16, height: 6, elevation: 6 },
+          3: { opacity: 0.55, radius: 28, height: 12, elevation: 12 },
+        }
+      : {
+          1: { opacity: 0.06, radius: 6, height: 2, elevation: 2 },
+          2: { opacity: 0.1, radius: 12, height: 4, elevation: 5 },
+          3: { opacity: 0.16, radius: 20, height: 8, elevation: 10 },
+        }
+  )[level];
   return {
     shadowColor,
     shadowOpacity: map.opacity,
@@ -250,10 +384,20 @@ export const motion = {
   fast: 120,
   normal: 220,
   slow: 360,
+  /** Delay between staggered list/section entrances (`<FadeInUp index={i} />`). */
+  stagger: 60,
+  /** Target scale for press feedback (`usePressScale`). */
+  pressScale: 0.97,
+  /** Entrance travel distance in dp for `FadeInUp`. */
+  enterOffset: 12,
 } as const;
 
 export const layout = {
   minTouchTarget: 44,
   maxContentWidth: 640,
   screenPadding: spacing.lg,
+  /** Comfortable touch target for primary tiles (ActionTile icon well, sheet handles). */
+  comfortableTouchTarget: 48,
+  /** Gap between grid tiles (ActionTile, StatTile). */
+  gridGap: spacing.md,
 } as const;

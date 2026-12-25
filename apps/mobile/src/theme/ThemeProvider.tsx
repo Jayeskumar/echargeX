@@ -6,12 +6,15 @@ import { usePreferencesStore } from '@/stores/preferences';
 import {
   colorSchemes,
   elevation,
+  gradientSchemes,
   layout,
   motion,
   radii,
   spacing,
   typography,
   type ElevationLevel,
+  type GradientName,
+  type GradientStops,
   type ThemeColors,
 } from './tokens';
 
@@ -25,6 +28,8 @@ export interface Theme {
   motion: typeof motion;
   layout: typeof layout;
   elevation: (level: ElevationLevel) => ReturnType<typeof elevation>;
+  /** Brand gradients tuned per scheme — pass straight to `<LinearGradient colors={...} />`. */
+  gradients: Record<GradientName, GradientStops>;
 }
 
 function buildTheme(scheme: 'light' | 'dark'): Theme {
@@ -38,7 +43,8 @@ function buildTheme(scheme: 'light' | 'dark'): Theme {
     typography,
     motion,
     layout,
-    elevation: (level) => elevation(level, colors.shadow),
+    elevation: (level) => elevation(level, colors.shadow, scheme),
+    gradients: gradientSchemes[scheme],
   };
 }
 

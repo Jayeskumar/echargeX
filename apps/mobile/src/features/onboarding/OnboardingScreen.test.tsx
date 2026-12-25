@@ -37,9 +37,11 @@ async function goToLastSlide() {
 describe('OnboardingScreen', () => {
   it('shows three slides with Next advancing to the path chooser', async () => {
     await render(<OnboardingScreen />);
-    expect(screen.getByText('Every charger. One app.')).toBeTruthy();
-    expect(screen.getByText('Filter by your plug and speed')).toBeTruthy();
-    expect(screen.getByText('Run charging stations?')).toBeTruthy();
+    expect(screen.getByText('Every EV brand. Every service. One app.')).toBeTruthy();
+    expect(screen.getByText('Pay in one tap. Earn as you drive.')).toBeTruthy();
+    expect(screen.getByText('List your business. Pay only when you earn.')).toBeTruthy();
+    // Super-app services are announced as one group.
+    expect(screen.getByLabelText(/Services in the app/)).toBeTruthy();
     expect(screen.getByTestId('onboarding-dots').props.accessibilityValue).toMatchObject({ now: 1, max: 3 });
 
     await fireEvent.press(screen.getByTestId('onboarding-next'));
@@ -59,7 +61,7 @@ describe('OnboardingScreen', () => {
     expect(screen.getByTestId('onboarding-dots').props.accessibilityValue).toMatchObject({ now: 3 });
   });
 
-  it('"Find chargers" completes onboarding, opens explore and asks for location', async () => {
+  it('"Explore as a driver" completes onboarding, opens explore and asks for location', async () => {
     const track = jest.spyOn(analytics, 'track');
     await goToLastSlide();
     await fireEvent.press(screen.getByTestId('onboarding-driver'));

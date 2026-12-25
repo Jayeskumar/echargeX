@@ -14,7 +14,8 @@ export function sizeSvg(svg, width, height) {
 export async function createRenderer() {
   const { chromium } = resolveTool('playwright');
   const sharp = resolveTool('sharp', { optional: true });
-  const browser = await chromium.launch();
+  // CHROME_PATH lets the pipeline use a system Chrome/Chromium instead of Playwright's download.
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : undefined);
   const context = await browser.newContext({ deviceScaleFactor: 1 });
   const page = await context.newPage();
 

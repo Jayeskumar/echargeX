@@ -41,7 +41,14 @@ export function Banner({
           {message}
         </Text>
         {actionLabel && onAction ? (
-          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8} style={{ marginTop: t.spacing.xs }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            onPress={onAction}
+            // Text row is ~16dp tall; slop brings the effective target to ≥ 44dp.
+            hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
+            style={{ marginTop: t.spacing.xs, alignSelf: 'flex-start' }}
+          >
             <Text variant="label" color={t.colors.toneFg[tone]} style={{ textDecorationLine: 'underline' }}>
               {actionLabel}
             </Text>

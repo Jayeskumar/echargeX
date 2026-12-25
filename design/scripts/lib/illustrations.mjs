@@ -4,6 +4,7 @@
  */
 import { palette as P } from './brand.mjs';
 import { f, svgDoc, emoji, place, textBar, linear, uid } from './svg.mjs';
+import { superAppServices, superAppWallet, superAppPartners } from './superapp.mjs';
 import {
   kitDefs,
   backdrop,
@@ -460,9 +461,10 @@ export function errorState() {
 }
 
 export const ILLUSTRATIONS = {
-  'onboarding-1': { build: onboarding1, width: 1200, height: 900 },
-  'onboarding-2': { build: onboarding2, width: 1200, height: 900 },
-  'onboarding-3': { build: onboarding3, width: 1200, height: 900 },
+  // Super-app onboarding (v2). The v1 discovery builders above (onboarding1/2/3) are kept for reference.
+  'onboarding-1': { build: superAppServices, width: 1200, height: 900 },
+  'onboarding-2': { build: superAppWallet, width: 1200, height: 900 },
+  'onboarding-3': { build: superAppPartners, width: 1200, height: 900 },
   'empty-favorites': { build: emptyFavorites, width: 600, height: 450 },
   'empty-search': { build: emptySearch, width: 600, height: 450 },
   'no-connection': { build: noConnection, width: 600, height: 450 },

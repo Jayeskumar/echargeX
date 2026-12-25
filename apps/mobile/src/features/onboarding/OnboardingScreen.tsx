@@ -1,5 +1,5 @@
-import { CONNECTOR_META } from '@echargex/shared';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Chip, Icon, Text } from '@/components/ui';
+import { Button, FadeInUp, Icon, Text, useReducedMotion } from '@/components/ui';
 import { BrandLogo } from '@/features/auth/components/BrandLogo';
 import { analytics } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
@@ -30,7 +30,6 @@ import { useTheme } from '@/theme';
 
 import { PaginationDots } from './components/PaginationDots';
 import { ONBOARDING_SLIDES, type OnboardingPath, type OnboardingSlide } from './slides';
-import { useReducedMotion } from './useReducedMotion';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<OnboardingSlide>);
 
@@ -213,7 +212,7 @@ export default function OnboardingScreen() {
             </Text>
             <Button
               title={tr('paths.vendor')}
-              leftIcon="ev-station"
+              leftIcon="storefront-outline"
               variant="outline"
               size="lg"
               fullWidth
@@ -295,50 +294,96 @@ const Slide = React.memo(function Slide({
           {
             flex: 1,
             minHeight: 140,
-            borderRadius: t.radii.xxl,
-            backgroundColor: t.colors.primarySoft,
-            alignItems: 'center',
-            justifyContent: 'center',
+            borderRadius: t.radii.xxxl,
             overflow: 'hidden',
+            borderWidth: t.isDark ? 1 : 0,
+            borderColor: t.colors.highlight,
           },
           imageStyle,
         ]}
       >
-        <Image
-          source={slide.image}
-          style={{ width: '88%', height: '88%' }}
-          contentFit="contain"
-          transition={reduceMotion ? 0 : t.motion.normal}
-          accessible={false}
-          accessibilityIgnoresInvertColors
-        />
+        <LinearGradient
+          colors={[t.colors.toneBg[slide.tone], t.colors.background]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Image
+            source={slide.image}
+            style={{ width: '92%', height: '92%' }}
+            contentFit="contain"
+            transition={reduceMotion ? 0 : t.motion.normal}
+            accessible={false}
+            accessibilityIgnoresInvertColors
+          />
+        </LinearGradient>
       </Animated.View>
 
       <View style={{ gap: t.spacing.md, width: '100%', maxWidth: t.layout.maxContentWidth, alignSelf: 'center' }}>
-        <Text variant="overline" color="primary">
-          {tr(`slides.${slide.key}.eyebrow`)}
-        </Text>
-        <Text variant="display" accessibilityRole="header">
+        <View
+          style={{
+            alignSelf: 'flex-start',
+            paddingHorizontal: t.spacing.md,
+            paddingVertical: t.spacing.xs,
+            borderRadius: t.radii.pill,
+            backgroundColor: t.colors.toneBg[slide.tone],
+          }}
+        >
+          <Text variant="overline" color={t.colors.toneFg[slide.tone]}>
+            {tr(`slides.${slide.key}.eyebrow`)}
+          </Text>
+        </View>
+        <Text variant="h1" accessibilityRole="header">
           {tr(`slides.${slide.key}.title`)}
         </Text>
         <Text variant="body" color="textMuted">
           {tr(`slides.${slide.key}.body`)}
         </Text>
-        {slide.connectors ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }} accessibilityLabel={tr('connectorsA11y')}>
-            {slide.connectors.map((c) => (
-              <Chip key={c} label={CONNECTOR_META[c].short ?? CONNECTOR_META[c].label} icon={CONNECTOR_META[c].icon} />
-            ))}
+        {slide.services ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }} accessible accessibilityLabel={tr('servicesA11y')}>
+            {slide.services.map((svc) => {
+              const c = t.colors.category[svc.category];
+              return (
+                <View
+                  key={svc.key}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: t.spacing.xs,
+                    minHeight: 32,
+                    paddingHorizontal: t.spacing.md,
+                    borderRadius: t.radii.pill,
+                    backgroundColor: c.soft,
+                  }}
+                >
+                  <Icon name={svc.icon} size={16} color={c.onSoft} />
+                  <Text variant="label" color={c.onSoft}>
+                    {tr(`slides.services.services.${svc.key}`)}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         ) : null}
         <View style={{ gap: t.spacing.sm }}>
           {bullets.map((b, i) => (
-            <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-              <Icon name={slide.highlightIcons[i] ?? 'check'} size={18} color="primary" />
+            <FadeInUp key={b} index={i} delay={t.motion.normal} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: t.radii.md,
+                  backgroundColor: t.colors.toneBg[slide.tone],
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name={slide.highlightIcons[i] ?? 'check'} size={18} color={t.colors.toneFg[slide.tone]} />
+              </View>
               <Text variant="callout" style={{ flex: 1 }}>
                 {b}
               </Text>
-            </View>
+            </FadeInUp>
           ))}
         </View>
       </View>

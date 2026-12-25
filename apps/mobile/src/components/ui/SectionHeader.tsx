@@ -32,7 +32,7 @@ export function SectionHeader({
         ) : null}
       </View>
       {actionLabel && onAction ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} hitSlop={10}>
+        <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}>
           <Text variant="label" color="primary">
             {actionLabel}
           </Text>

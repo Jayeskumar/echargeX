@@ -1,33 +1,51 @@
-import type { ConnectorType } from '@echargex/shared';
+import type { PartnerCategory } from '@echargex/shared';
 
 import { images } from '@/assets/images';
+import type { Tone } from '@/theme/tokens';
+
+export interface OnboardingService {
+  /** i18n key: `slides.services.services.<key>`. */
+  key: 'charging' | 'swap' | 'service' | 'roadside';
+  category: PartnerCategory;
+  icon: string;
+}
 
 export interface OnboardingSlide {
-  /** i18n key prefix in the `onboarding` namespace: `slides.<key>.title|body|highlights`. */
-  key: 'discover' | 'filter' | 'operators';
+  /** i18n key prefix in the `onboarding` namespace: `slides.<key>.eyebrow|title|body|highlights`. */
+  key: 'services' | 'wallet' | 'partners';
   image: (typeof images.onboarding)[number];
+  /** Tint of the illustration stage (theme `toneBg`). */
+  tone: Tone;
   /** Icons shown next to the highlight bullets (same order as the i18n `highlights` array). */
   highlightIcons: string[];
-  /** Connector chips rendered under the copy (slide 2). */
-  connectors?: ConnectorType[];
+  /** Category chips rendered under the copy (slide 1). */
+  services?: OnboardingService[];
 }
 
 export const ONBOARDING_SLIDES: readonly OnboardingSlide[] = [
   {
-    key: 'discover',
+    key: 'services',
     image: images.onboarding[0],
-    highlightIcons: ['map-marker-multiple-outline', 'check-decagram-outline', 'directions'],
+    tone: 'brand',
+    highlightIcons: ['map-marker-multiple-outline', 'calendar-check-outline', 'directions'],
+    services: [
+      { key: 'charging', category: 'CHARGING_NETWORK', icon: 'ev-station' },
+      { key: 'swap', category: 'BATTERY_SWAP', icon: 'battery-sync' },
+      { key: 'service', category: 'EV_SERVICE', icon: 'car-wrench' },
+      { key: 'roadside', category: 'ROADSIDE_ASSISTANCE', icon: 'tow-truck' },
+    ],
   },
   {
-    key: 'filter',
+    key: 'wallet',
     image: images.onboarding[1],
-    highlightIcons: ['lightning-bolt-outline', 'circle-slice-8', 'currency-inr'],
-    connectors: ['CCS2', 'TYPE2', 'CHADEMO', 'BHARAT_AC001', 'BHARAT_DC001'],
+    tone: 'info',
+    highlightIcons: ['contactless-payment', 'currency-inr', 'gift-outline'],
   },
   {
-    key: 'operators',
+    key: 'partners',
     image: images.onboarding[2],
-    highlightIcons: ['ev-station', 'access-point', 'chart-line'],
+    tone: 'warning',
+    highlightIcons: ['storefront-outline', 'bank-transfer', 'chart-line'],
   },
 ];
 

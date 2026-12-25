@@ -4,35 +4,53 @@
   "next": "Next",
   "getStarted": "Get started",
   "progress": "Step {{current}} of {{total}}",
-  "connectorsA11y": "Supported connectors: CCS2, Type 2, CHAdeMO, Bharat AC-001 and Bharat DC-001",
   "slides": {
-    "discover": {
-      "eyebrow": "Cross-vendor discovery",
-      "title": "Every charger. One app.",
-      "body": "Find EV charging stations from every network on a single map — no more juggling a different app for each operator.",
-      "highlights": ["Map and list of stations near you", "Verified operators and fresh status", "One-tap directions"]
+    "services": {
+      "eyebrow": "The EV super app",
+      "title": "Every EV brand. Every service. One app.",
+      "body": "Charge on any network, swap batteries, book servicing, get roadside help and more — no more juggling a different app for each brand.",
+      "highlights": [
+        "Chargers and swap stations from every network on one map",
+        "Book service, home chargers, rentals and insurance",
+        "Live availability and one-tap directions"
+      ],
+      "services": {
+        "charging": "Charging",
+        "swap": "Battery swap",
+        "service": "Service",
+        "roadside": "Roadside"
+      }
     },
-    "filter": {
-      "eyebrow": "Smart filters",
-      "title": "Filter by your plug and speed",
-      "body": "Pick your connector and minimum power, then check live availability before you drive.",
-      "highlights": ["From 3.3 kW AC to 240 kW+ DC", "Live availability per connector", "Transparent per-kWh pricing"]
+    "wallet": {
+      "eyebrow": "Wallet & rewards",
+      "title": "Pay in one tap. Earn as you drive.",
+      "body": "Top up once and pay for charging and services anywhere in the app. Every payment earns rewards you can spend on your next session.",
+      "highlights": [
+        "UPI, cards and net banking",
+        "Transparent per-kWh pricing before you plug in",
+        "Rewards and offers from partner brands"
+      ]
     },
-    "operators": {
-      "eyebrow": "For charging operators",
-      "title": "Run charging stations?",
-      "body": "List your stations on eChargeX, keep connector status up to date and reach every EV driver in one place.",
-      "highlights": ["List stations in minutes", "Update live status from the app or API", "Reviews, issues and insights"]
+    "partners": {
+      "eyebrow": "For EV brands & businesses",
+      "title": "List your business. Pay only when you earn.",
+      "body": "Charging networks, swap operators, workshops, installers and rental fleets reach every EV driver here. No monthly fee to start — a small commission only on paid bookings.",
+      "highlights": [
+        "List stations and services in minutes",
+        "In-app payments with weekly payouts",
+        "Live status, bookings and insights"
+      ]
     }
   },
   "paths": {
-    "driver": "Find chargers near me",
+    "driver": "Explore as a driver",
     "driverHint": "Opens the map. We'll then ask for permission to use your location.",
     "locationPrimer": "We use your location only while the app is open, to show nearby chargers and distances. You can still browse without it.",
-    "vendor": "I'm a charging operator",
-    "vendorHint": "Starts registration for charging-point operators",
+    "vendor": "List my EV business",
+    "vendorHint": "Starts registration for EV brands and service partners",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
     "signInA11y": "Already have an account? Sign in"
-  }
+  },
+  "servicesA11y": "Services in the app: charging, battery swap, EV service, home chargers, roadside help, rental, insurance and accessories"
 }
