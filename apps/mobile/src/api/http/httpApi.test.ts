@@ -215,3 +215,82 @@ describe('http adapter — token refresh', () => {
     expect(state.expired).toBe(0);
   });
 });
+
+describe('http adapter — super app (commerce) endpoints', () => {
+  const page = { items: [], page: 1, pageSize: 20, total: 0, hasMore: false };
+
+  it('maps every commerce method to its REST endpoint', async () => {
+    const { api } = setup();
+    fetchMock.mockImplementation(async () => respond({ body: page }));
+    const cases: [() => Promise<unknown>, string, string, unknown?][] = [
+      [() => api.marketplace.commissionPlans(), 'GET', '/commission-plans'],
+      [() => api.marketplace.searchServices({ category: 'EV_SERVICE', lat: 12.97, lng: 77.59, radiusKm: 10, q: ' tyre ', page: 2 }), 'GET', '/services?category=EV_SERVICE&lat=12.97&lng=77.59&radiusKm=10&q=tyre&page=2'],
+      [() => api.marketplace.getService('s 1'), 'GET', '/services/s%201'],
+      [() => api.wallet.get(), 'GET', '/me/wallet'],
+      [() => api.wallet.transactions(3), 'GET', '/me/wallet/transactions?page=3'],
+      [() => api.wallet.topUp({ amountMinor: 500_00, method: 'UPI' }), 'POST', '/me/wallet/top-up', { amountMinor: 500_00, method: 'UPI' }],
+      [() => api.sessions.start({ connectorId: 'c1', reserveMinutes: 10 }), 'POST', '/me/sessions', { connectorId: 'c1', reserveMinutes: 10 }],
+      [() => api.sessions.list(), 'GET', '/me/sessions?page=1'],
+      [() => api.sessions.get('x'), 'GET', '/me/sessions/x'],
+      [() => api.sessions.begin('x'), 'POST', '/me/sessions/x/start', {}],
+      [() => api.sessions.stop('x'), 'POST', '/me/sessions/x/stop', {}],
+      [() => api.sessions.cancel('x'), 'POST', '/me/sessions/x/cancel', {}],
+      [() => api.bookings.create({ serviceId: 's1', scheduledAt: '2027-01-01T10:00:00.000Z' }), 'POST', '/me/bookings', { serviceId: 's1', scheduledAt: '2027-01-01T10:00:00.000Z' }],
+      [() => api.bookings.list(2), 'GET', '/me/bookings?page=2'],
+      [() => api.bookings.cancel('b1'), 'POST', '/me/bookings/b1/cancel', {}],
+      [() => api.vendorPortal.listServices(), 'GET', '/vendor/services'],
+      [() => api.vendorPortal.deleteService('s1'), 'DELETE', '/vendor/services/s1'],
+      [() => api.vendorPortal.listBookings('CONFIRMED'), 'GET', '/vendor/bookings?status=CONFIRMED'],
+      [() => api.vendorPortal.listBookings(), 'GET', '/vendor/bookings'],
+      [() => api.vendorPortal.updateBookingStatus('b1', { status: 'COMPLETED' }), 'POST', '/vendor/bookings/b1/status', { status: 'COMPLETED' }],
+      [() => api.vendorPortal.earnings(), 'GET', '/vendor/earnings?days=30'],
+      [() => api.vendorPortal.earnings(7), 'GET', '/vendor/earnings?days=7'],
+      [() => api.vendorPortal.payouts(), 'GET', '/vendor/payouts'],
+      [() => api.admin.revenue(90), 'GET', '/admin/revenue?days=90'],
+      [() => api.admin.setVendorCommission('v1', { plan: 'ENTERPRISE', rateOverridePct: null }), 'PUT', '/admin/vendors/v1/commission', { plan: 'ENTERPRISE', rateOverridePct: null }],
+    ];
+    for (const [i, [fn, method, path, body]] of cases.entries()) {
+      await fn();
+      const [url, init] = call(i);
+      expect(`${init.method} ${url}`).toBe(`${method} ${BASE}${path}`);
+      if (body !== undefined) expect(JSON.parse(init.body as string)).toEqual(body);
+    }
+  });
+
+  it('sends service create/update bodies and unwraps list envelopes', async () => {
+    const { api } = setup();
+    const input = { category: 'EV_SERVICE' as const, title: 'Tyre rotation', description: 'Doorstep rotation', priceMinor: 999_00, serviceArea: 'Pune', isPublished: true };
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 's1', ...input } }));
+    await api.vendorPortal.createService(input);
+    expect(call(0)[1].method).toBe('POST');
+    expect(JSON.parse(call(0)[1].body as string)).toEqual(input);
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 's1', ...input } }));
+    await api.vendorPortal.updateService('s1', input);
+    expect(`${call(1)[1].method} ${call(1)[0]}`).toBe(`PUT ${BASE}/vendor/services/s1`);
+    fetchMock.mockResolvedValueOnce(respond({ body: { items: [{ id: 'p1' }] } }));
+    expect(await api.vendorPortal.payouts()).toEqual([{ id: 'p1' }]);
+  });
+
+  it('commission plans are public; active session may be null or empty', async () => {
+    const { api } = setup();
+    fetchMock.mockResolvedValueOnce(respond({ body: [{ id: 'STARTER' }] }));
+    await api.marketplace.commissionPlans();
+    expect(headersOf(0).Authorization).toBeUndefined();
+    fetchMock.mockResolvedValueOnce(respond({ body: null }));
+    expect(await api.sessions.active()).toBeNull();
+    fetchMock.mockResolvedValueOnce(respond({ status: 204 }));
+    expect(await api.sessions.active()).toBeNull();
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 'sess1', status: 'CHARGING' } }));
+    expect(await api.sessions.active()).toEqual({ id: 'sess1', status: 'CHARGING' });
+  });
+
+  it('maps wallet / connector error codes', async () => {
+    const { api } = setup();
+    fetchMock.mockResolvedValueOnce(respond({ status: 402, body: { code: 'INSUFFICIENT_FUNDS', title: 'Insufficient funds', status: 402 } }));
+    await expect(api.sessions.start({ connectorId: 'c1' })).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS', status: 402 });
+    fetchMock.mockResolvedValueOnce(respond({ status: 409, body: { code: 'CONNECTOR_UNAVAILABLE', title: 'Connector busy', status: 409 } }));
+    await expect(api.sessions.start({ connectorId: 'c1' })).rejects.toMatchObject({ code: 'CONNECTOR_UNAVAILABLE' });
+    fetchMock.mockResolvedValueOnce(respond({ status: 402, raw: 'Payment Required' }));
+    await expect(api.bookings.create({ serviceId: 's', scheduledAt: '2027-01-01T00:00:00Z' })).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+  });
+});

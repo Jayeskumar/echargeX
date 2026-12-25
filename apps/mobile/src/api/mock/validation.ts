@@ -12,6 +12,19 @@ import {
   GSTIN_PATTERN,
   isValidGeoPoint,
   POWER_TYPES,
+  COMMISSION_PLAN_IDS,
+  MAX_RESERVE_MINUTES,
+  MAX_TOP_UP_MINOR,
+  MIN_TOP_UP_MINOR,
+  PARTNER_CATEGORIES,
+  PARTNER_CATEGORY_META,
+  PAYMENT_METHODS,
+  type CreateBookingRequest,
+  type ServiceInput,
+  type ServiceSearchQuery,
+  type StartSessionRequest,
+  type TopUpRequest,
+  type UpdateVendorCommissionRequest,
   type CreateApiKeyRequest,
   type CreateIssueRequest,
   type CreateReviewRequest,
@@ -159,6 +172,8 @@ export function validateRegisterVendor(req: RegisterVendorRequest): void {
   v.phone('company.supportPhone', c?.supportPhone, true);
   if (c?.brandColor !== undefined && !HEX_COLOR_RE.test(c.brandColor)) v.add('company.brandColor', 'Use a hex colour like #00B37E');
   address(v, 'company.address', c?.address);
+  if (c?.categories !== undefined) categories(v, 'company.categories', c.categories);
+  if (req.commissionPlan !== undefined) v.oneOf('commissionPlan', req.commissionPlan, COMMISSION_PLAN_IDS, 'Plan');
   if (!req.acceptedTermsVersion) v.add('acceptedTermsVersion', 'You must accept the vendor terms');
   v.throwIfInvalid();
 }
@@ -173,6 +188,7 @@ export function validateVendorPatch(patch: VendorProfileUpdate, country: string)
   if (patch.supportPhone !== undefined) v.phone('supportPhone', patch.supportPhone, true);
   if (patch.brandColor !== undefined && !HEX_COLOR_RE.test(patch.brandColor)) v.add('brandColor', 'Use a hex colour like #00B37E');
   if (patch.address !== undefined) address(v, 'address', patch.address);
+  if (patch.categories !== undefined) categories(v, 'categories', patch.categories);
   v.throwIfInvalid();
 }
 
@@ -274,5 +290,91 @@ export function validateStationInput(input: StationInput): void {
       }
       if (c.status !== undefined) v.oneOf(`${f}.status`, c.status, CONNECTOR_STATUSES, 'Status');
     });
+  v.throwIfInvalid();
+}
+
+// ---------------------------------------------------------------------------
+// Super app (commerce)
+// ---------------------------------------------------------------------------
+
+function categories(v: Validator, field: string, value: unknown): void {
+  if (!Array.isArray(value) || value.length === 0) return v.add(field, 'Choose at least one category');
+  value.forEach((c, i) => v.oneOf(`${field}.${i}`, c, PARTNER_CATEGORIES, 'Category'));
+}
+
+const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
+
+export function validateTopUp(req: TopUpRequest): void {
+  const v = new Validator();
+  if (!isInt(req?.amountMinor)) v.add('amountMinor', 'Amount must be a whole number of paise');
+  else if (req.amountMinor < MIN_TOP_UP_MINOR || req.amountMinor > MAX_TOP_UP_MINOR) {
+    v.add('amountMinor', `Top up between ₹${MIN_TOP_UP_MINOR / 100} and ₹${(MAX_TOP_UP_MINOR / 100).toLocaleString('en-IN')}`);
+  }
+  v.oneOf('method', req?.method, PAYMENT_METHODS, 'Payment method');
+  v.throwIfInvalid();
+}
+
+export function validateStartSession(req: StartSessionRequest): void {
+  const v = new Validator();
+  v.text('connectorId', req?.connectorId, { max: 64, label: 'Connector' });
+  const m = req?.reserveMinutes;
+  if (m !== undefined && (!isInt(m) || m < 0 || m > MAX_RESERVE_MINUTES)) v.add('reserveMinutes', `Reserve for 0–${MAX_RESERVE_MINUTES} minutes`);
+  v.throwIfInvalid();
+}
+
+export function validateServiceQuery(q: ServiceSearchQuery): void {
+  const v = new Validator();
+  if (q.category !== undefined) v.oneOf('category', q.category, PARTNER_CATEGORIES, 'Category');
+  if ((q.lat === undefined) !== (q.lng === undefined)) v.add('lat', 'Provide both lat and lng');
+  if (q.lat !== undefined && q.lng !== undefined && !isValidGeoPoint({ lat: q.lat, lng: q.lng })) v.add('lat', 'Invalid coordinates');
+  if (q.radiusKm !== undefined) v.number('radiusKm', q.radiusKm, { exclusiveMin: 0, max: 500, label: 'Radius' });
+  if (q.q !== undefined) v.text('q', q.q, { max: 100, required: false, label: 'Search' });
+  if (q.page !== undefined && (!isInt(q.page) || q.page < 1)) v.add('page', 'Page must be 1 or more');
+  if (q.pageSize !== undefined && (!isInt(q.pageSize) || q.pageSize < 1 || q.pageSize > 100)) v.add('pageSize', 'Page size must be 1–100');
+  v.throwIfInvalid();
+}
+
+export function validateServiceInput(input: ServiceInput): void {
+  const v = new Validator();
+  v.oneOf('category', input?.category, PARTNER_CATEGORIES, 'Category');
+  if (input?.category && PARTNER_CATEGORY_META[input.category] && !PARTNER_CATEGORY_META[input.category].bookable) {
+    v.add('category', 'Charging is listed through stations, not services');
+  }
+  v.text('title', input?.title, { min: 3, max: 80, label: 'Title' });
+  v.text('description', input?.description, { min: 10, max: 1000, label: 'Description' });
+  if (!isInt(input?.priceMinor) || input.priceMinor < 100 || input.priceMinor > 1_00_000_00) v.add('priceMinor', 'Price must be between ₹1 and ₹1,00,000');
+  if (input?.durationMinutes !== undefined && input.durationMinutes !== null && (!isInt(input.durationMinutes) || input.durationMinutes < 5 || input.durationMinutes > 10_080)) {
+    v.add('durationMinutes', 'Duration must be 5 minutes – 7 days');
+  }
+  v.text('serviceArea', input?.serviceArea, { min: 2, max: 80, label: 'Service area' });
+  if (input?.location !== undefined && input.location !== null && !isValidGeoPoint(input.location)) v.add('location', 'Invalid coordinates');
+  if (input?.photoUrl !== undefined && input.photoUrl !== '' && !URL_RE.test(input.photoUrl)) v.add('photoUrl', 'Enter a valid https:// URL');
+  v.boolean('isPublished', input?.isPublished);
+  v.throwIfInvalid();
+}
+
+export function validateBooking(req: CreateBookingRequest, nowMs: number): void {
+  const v = new Validator();
+  v.text('serviceId', req?.serviceId, { max: 64, label: 'Service' });
+  const t = typeof req?.scheduledAt === 'string' ? Date.parse(req.scheduledAt) : NaN;
+  if (!Number.isFinite(t)) v.add('scheduledAt', 'Choose a date and time');
+  else if (t < nowMs + 30 * 60_000) v.add('scheduledAt', 'Choose a time at least 30 minutes from now');
+  else if (t > nowMs + 90 * 86_400_000) v.add('scheduledAt', 'Bookings can be made up to 90 days ahead');
+  if (req?.address !== undefined) v.text('address', req.address, { max: 300, required: false, label: 'Address' });
+  if (req?.notes !== undefined) v.text('notes', req.notes, { max: 500, required: false, label: 'Notes' });
+  v.throwIfInvalid();
+}
+
+export function validateDays(days: unknown): void {
+  const v = new Validator();
+  if (!isInt(days) || days < 1 || days > 365) v.add('days', 'Days must be 1–365');
+  v.throwIfInvalid();
+}
+
+export function validateCommission(req: UpdateVendorCommissionRequest): void {
+  const v = new Validator();
+  v.oneOf('plan', req?.plan, COMMISSION_PLAN_IDS, 'Plan');
+  const r = req?.rateOverridePct;
+  if (r !== undefined && r !== null) v.number('rateOverridePct', r, { min: 0, max: 100, label: 'Commission rate' });
   v.throwIfInvalid();
 }

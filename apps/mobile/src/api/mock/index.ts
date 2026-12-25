@@ -33,6 +33,7 @@ import { logger } from '@/services/logger';
 
 import { ApiError } from '../errors';
 import type { AdminStats, AuthBridge, EChargeXApi } from '../types';
+import { createCommerceApi, liveConnectorIds } from './commerce';
 import { hashPassword, randomHex, randomUuid, sha256Hex, verifyPassword } from './crypto';
 import { buildDashboard } from './metrics';
 import { distanceFrom, normalizeQuery, paginate, runSearch, toSearchResult, withinRadius } from './query';
@@ -365,6 +366,7 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
     if (t - lastDriftAt < DRIFT_INTERVAL_MS) return;
     lastDriftAt = t;
     const viewer = peekUser(db);
+    const live = liveConnectorIds(db);
     const pool = candidates.filter(
       (s) => s.vendorId !== viewer?.vendorId && t - new Date(s.updatedAt).getTime() > 10 * 60_000,
     );
@@ -375,7 +377,7 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
     for (let i = 0; i < Math.min(3, pool.length); i++) {
       const station = pool[Math.floor(rand() * pool.length)]!;
       const c = station.connectors[Math.floor(rand() * station.connectors.length)];
-      if (!c) continue;
+      if (!c || live.has(c.id)) continue; // never flip a connector held by an in-app session
       const r = rand();
       const next: ConnectorStatus | null =
         c.status === 'AVAILABLE' ? (r < 0.75 ? 'OCCUPIED' : 'RESERVED') : c.status === 'OCCUPIED' ? 'AVAILABLE' : c.status === 'RESERVED' ? (r < 0.5 ? 'OCCUPIED' : 'AVAILABLE') : null;
@@ -492,8 +494,15 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
   // API surface
   // -------------------------------------------------------------------------
 
+  const commerce = createCommerceApi({ call, now, store, authenticate, peekUser, requireRole, requireVendor, requireVendorCanEdit });
+
   const api: EChargeXApi = {
     mode: 'mock',
+
+    marketplace: commerce.marketplace,
+    wallet: commerce.wallet,
+    sessions: commerce.sessions,
+    bookings: commerce.bookings,
 
     auth: {
       login: (req) =>
@@ -538,6 +547,10 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
             ocpiPartyId: uniquePartyId(db, c.name),
             stationCount: 0,
             rating: { average: 0, count: 0 },
+            categories: c.categories && c.categories.length > 0 ? Array.from(new Set(c.categories)) : ['CHARGING_NETWORK'],
+            commissionPlan: req.commissionPlan ?? 'STARTER',
+            commissionRateOverridePct: null,
+            serviceCount: 0,
             createdAt: t,
             updatedAt: t,
           };
@@ -677,7 +690,13 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
           db.reviews.forEach((r) => {
             if (r.userId === user.id) r.userName = 'Former member';
           });
-          store.markDirty('users', 'sessions', 'favorites', 'reviews');
+          // Wallet data goes; bookings stay in partner history (anonymised).
+          db.wallets = db.wallets.filter((w) => w.userId !== user.id);
+          db.walletTransactions = db.walletTransactions.filter((t) => t.userId !== user.id);
+          db.bookings.forEach((b) => {
+            if (b.userId === user.id) b.userName = 'Former member';
+          });
+          store.markDirty('users', 'sessions', 'favorites', 'reviews', 'wallets', 'walletTransactions', 'bookings');
         }),
 
       favoriteIds: () =>
@@ -781,6 +800,7 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
           if (patch.brandColor !== undefined) vendor.brandColor = patch.brandColor;
           if (patch.logoUrl !== undefined) setOpt(vendor, 'logoUrl', trimOpt(patch.logoUrl));
           if (patch.address !== undefined) vendor.address = { ...patch.address };
+          if (patch.categories !== undefined) vendor.categories = Array.from(new Set(patch.categories));
           // Correcting a rejected application resubmits it for review (PRD FR-54).
           if (vendor.status === 'REJECTED') {
             vendor.status = 'PENDING';
@@ -790,7 +810,12 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
           db.stations.forEach((s) => {
             if (s.vendorId === vendor.id) s.vendorName = vendor.name;
           });
-          store.markDirty('vendors', 'stations');
+          db.services.forEach((s) => {
+            if (s.vendorId !== vendor.id) return;
+            s.vendorName = vendor.name;
+            s.vendorBrandColor = vendor.brandColor;
+          });
+          store.markDirty('vendors', 'stations', 'services');
           return vendor;
         }),
 
@@ -935,6 +960,8 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
           return { ...publicApiKey(record), secret };
         }),
 
+      ...commerce.vendorPortal,
+
       revokeApiKey: (id) =>
         call((db) => {
           const { vendor } = requireVendor(db);
@@ -984,6 +1011,8 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
             openIssues: db.issues.filter((i) => i.status !== 'RESOLVED').length,
           };
         }),
+
+      ...commerce.admin,
     },
 
     demo: {

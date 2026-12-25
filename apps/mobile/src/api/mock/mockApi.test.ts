@@ -1,4 +1,4 @@
-import { DEMO_PASSWORD, haversineKm, type AuthTokens, type StationInput } from '@echargex/shared';
+import { DEMO_PASSWORD, haversineKm, type AuthTokens, type StationInput, type Vendor } from '@echargex/shared';
 
 import { ApiError } from '../errors';
 import type { AuthBridge } from '../types';
@@ -69,6 +69,8 @@ async function expectApiError(p: Promise<unknown>, code: ApiError['code'], statu
   }
   throw new Error(`Expected ApiError ${code}`);
 }
+
+const isChargingNetwork = (v: Vendor) => !!v.categories?.includes('CHARGING_NETWORK');
 
 const draftInput = (overrides: Partial<StationInput> = {}): StationInput => ({
   name: 'Test Hub – Lavelle Road',
@@ -191,7 +193,7 @@ describe('mock API — RBAC', () => {
   it('isolates tenants', async () => {
     const { api, signIn } = setup();
     await signIn('admin@echargex.demo');
-    const other = (await api.admin.listVendors('APPROVED'))[1]!;
+    const other = (await api.admin.listVendors('APPROVED')).filter(isChargingNetwork)[1]!;
     const otherStation = (await api.stations.search({ center: BLR, radiusKm: 200, vendorIds: [other.id], pageSize: 1 })).items[0]!;
     await signIn('vendor@echargex.demo');
     await expectApiError(api.vendorPortal.getStation(otherStation.id), 'NOT_FOUND');
@@ -434,9 +436,9 @@ describe('mock API — vendor portal & admin', () => {
     const { api, signIn } = setup();
     await signIn('admin@echargex.demo');
     const stats = await api.admin.stats();
-    expect(stats.vendors.PENDING).toBe(1);
+    expect(stats.vendors.PENDING).toBe(2); // Ohmlet (charging) + ZipKey (rentals)
     expect(stats.drivers).toBe(1);
-    const [vendor] = await api.admin.listVendors('APPROVED');
+    const [vendor] = (await api.admin.listVendors('APPROVED')).filter(isChargingNetwork);
     const visible = async () =>
       (await api.stations.search({ center: BLR, radiusKm: 200, vendorIds: [vendor!.id], pageSize: 200 })).total;
     expect(await visible()).toBeGreaterThan(0);
@@ -484,6 +486,6 @@ describe('mock API — persistence & infrastructure', () => {
     const { api, controls } = setup();
     controls.failNext('NETWORK');
     await expectApiError(api.vendors.list(), 'NETWORK');
-    expect((await api.vendors.list()).length).toBe(9);
+    expect((await api.vendors.list()).length).toBe(20); // 9 charging networks + 11 approved partner brands
   });
 });

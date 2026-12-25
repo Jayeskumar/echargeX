@@ -14,6 +14,12 @@ import {
   mulberry32,
   stableId,
   type ApiKey,
+  type ChargingSession,
+  type LedgerEntry,
+  type PartnerService,
+  type SeedWalletTransaction,
+  type ServiceBooking,
+  type Wallet,
   type IssueReport,
   type IssueStatus,
   type Review,
@@ -25,7 +31,8 @@ import {
 import { hashPassword, sha256Hex } from './crypto';
 
 export const MOCK_DB_PREFIX = 'ecx.mockdb.';
-export const MOCK_DB_SCHEMA_VERSION = 1;
+/** v2: super-app commerce collections (services, wallets, charging sessions, bookings, ledger). */
+export const MOCK_DB_SCHEMA_VERSION = 2;
 
 export interface MockUserRecord extends User {
   passwordHash: string;
@@ -63,11 +70,37 @@ export interface MockDbData {
   favorites: Record<string, string[]>;
   issues: IssueReport[];
   apiKeys: ApiKeyRecord[];
+  /** Auth sessions (tokens). Charging sessions live in `chargingSessions`. */
   sessions: SessionRecord[];
+  // --- Super app (commerce) ---
+  services: PartnerService[];
+  wallets: Wallet[];
+  /** Newest first; `userId` = wallet owner. */
+  walletTransactions: SeedWalletTransaction[];
+  chargingSessions: ChargingSession[];
+  bookings: ServiceBooking[];
+  /** Partner ledger (newest first). Payouts are derived from it (see buildPayouts). */
+  ledger: LedgerEntry[];
 }
 
 export type Collection = keyof MockDbData;
-const COLLECTIONS: Collection[] = ['meta', 'vendors', 'stations', 'reviews', 'users', 'favorites', 'issues', 'apiKeys', 'sessions'];
+const COLLECTIONS: Collection[] = [
+  'meta',
+  'vendors',
+  'stations',
+  'reviews',
+  'users',
+  'favorites',
+  'issues',
+  'apiKeys',
+  'sessions',
+  'services',
+  'wallets',
+  'walletTransactions',
+  'chargingSessions',
+  'bookings',
+  'ledger',
+];
 
 /** Subset of the AsyncStorage API the store needs (injectable for tests). */
 export interface KeyValueStorage {
@@ -132,6 +165,7 @@ export function buildSeedDb(seed: number, now: Date): MockDbData {
     const passwordSalt = sha256Hex(`${seed}:salt:${user.email}`).slice(0, 16);
     return { ...user, passwordSalt, passwordHash: hashPassword(password, passwordSalt) };
   });
+  const userIds = new Set(users.map((u) => u.id));
   const driver = users.find((u) => u.role === 'DRIVER');
   const favorites: Record<string, string[]> = {};
   if (driver) {
@@ -166,6 +200,14 @@ export function buildSeedDb(seed: number, now: Date): MockDbData {
     issues: seedIssues(seed, data.stations, data.reviews, nowMs),
     apiKeys,
     sessions: [],
+    // Commerce: only on-device users' wallets/sessions are kept (synthetic customers' history lives on
+    // in bookings + ledger, which partner and admin screens aggregate).
+    services: data.services,
+    wallets: data.wallets.filter((w) => userIds.has(w.userId)),
+    walletTransactions: data.walletTransactions.filter((t) => userIds.has(t.userId)),
+    chargingSessions: data.sessions.filter((x) => userIds.has(x.userId)),
+    bookings: data.bookings,
+    ledger: data.ledger,
   };
 }
 

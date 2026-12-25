@@ -31,10 +31,13 @@ describe('createSeedDataset', () => {
   });
 
   it('has the expected shape and size', () => {
-    assert.ok(data.vendors.length >= 9 && data.vendors.length <= 10);
+    const charging = data.vendors.filter((v) => v.categories?.includes('CHARGING_NETWORK'));
+    assert.equal(charging.length, 10);
+    assert.equal(data.vendors.length, 22);
     assert.ok(data.stations.length >= 110 && data.stations.length <= 150, `stations=${data.stations.length}`);
     assert.ok(data.reviews.length > data.stations.length);
-    assert.equal(data.vendors.filter((v) => v.status === 'PENDING').length, 1);
+    // One pending charging network (Ohmlet) + one pending partner brand (ZipKey).
+    assert.equal(data.vendors.filter((v) => v.status === 'PENDING').length, 2);
   });
 
   it('keeps referential integrity and unique ids', () => {
@@ -79,7 +82,7 @@ describe('createSeedDataset', () => {
     for (const s of data.stations) {
       assert.deepEqual(s.rating, ratingFromReviews(data.reviews.filter((r) => r.stationId === s.id)));
     }
-    for (const v of data.vendors) {
+    for (const v of data.vendors.filter((x) => x.categories?.includes('CHARGING_NETWORK'))) {
       const published = data.stations.filter((s) => s.vendorId === v.id && s.isPublished);
       assert.equal(v.stationCount, published.length);
       const ids = new Set(published.map((s) => s.id));
@@ -99,7 +102,13 @@ describe('createSeedDataset', () => {
 
   it('includes the demo accounts', () => {
     const emails = data.users.map((u) => u.email).sort();
-    assert.deepEqual(emails, ['admin@echargex.demo', 'driver@echargex.demo', 'pending.vendor@echargex.demo', 'vendor@echargex.demo']);
+    assert.deepEqual(emails, [
+      'admin@echargex.demo',
+      'driver@echargex.demo',
+      'pending.vendor@echargex.demo',
+      'service.partner@echargex.demo',
+      'vendor@echargex.demo',
+    ]);
     assert.ok(data.users.every((u) => u.password === DEMO_PASSWORD));
     const driver = data.users.find((u) => u.role === 'DRIVER')!;
     assert.equal(driver.vehicles.filter((v) => v.isPrimary).length, 1);

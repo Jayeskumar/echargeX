@@ -14,7 +14,13 @@ import {
   type ApiErrorCode,
   type AuthSession,
   type AuthTokens,
+  type ChargingSession,
+  type CommissionPlan,
   type ConnectorStatus,
+  type PartnerService,
+  type Payout,
+  type ServiceBooking,
+  type ServiceSearchQuery,
   type GeoPoint,
   type IssueStatus,
   type Paginated,
@@ -61,12 +67,15 @@ const KNOWN_CODES: readonly ApiErrorCode[] = [
   'CONFLICT',
   'RATE_LIMITED',
   'VENDOR_NOT_APPROVED',
+  'INSUFFICIENT_FUNDS',
+  'CONNECTOR_UNAVAILABLE',
   'INTERNAL',
 ];
 
 export function codeForStatus(status: number): ApiErrorCode {
   if (status === 400 || status === 413 || status === 415 || status === 422) return 'VALIDATION_FAILED';
   if (status === 401) return 'UNAUTHENTICATED';
+  if (status === 402) return 'INSUFFICIENT_FUNDS';
   if (status === 403) return 'FORBIDDEN';
   if (status === 404 || status === 405 || status === 410) return 'NOT_FOUND';
   if (status === 409) return 'CONFLICT';
@@ -105,6 +114,18 @@ export function searchParams(q: StationSearchQuery): Record<string, QueryValue> 
     minRating: q.minRating,
     freeParkingOnly: q.freeParkingOnly,
     sort: q.sort,
+    page: q.page,
+    pageSize: q.pageSize,
+  };
+}
+
+export function serviceSearchParams(q: ServiceSearchQuery = {}): Record<string, QueryValue> {
+  return {
+    category: q.category,
+    lat: q.lat,
+    lng: q.lng,
+    radiusKm: q.radiusKm,
+    q: q.q?.trim(),
     page: q.page,
     pageSize: q.pageSize,
   };
@@ -295,6 +316,35 @@ export function createHttpApi(opts: HttpApiOptions): EChargeXApi {
       reportIssue: (id, req) => post(`/stations/${seg(id)}/issues`, req),
     },
 
+    marketplace: {
+      commissionPlans: () => get<unknown>('/commission-plans', { auth: 'none' }).then((v) => asArray<CommissionPlan>(v)),
+      searchServices: (query) => get<Paginated<PartnerService>>('/services', { query: serviceSearchParams(query), auth: 'optional' }),
+      getService: (id) => get<PartnerService>(`/services/${seg(id)}`, { auth: 'optional' }),
+    },
+
+    wallet: {
+      get: () => get('/me/wallet'),
+      transactions: (page = 1) => get('/me/wallet/transactions', { query: { page } }),
+      topUp: (req) => post('/me/wallet/top-up', req),
+    },
+
+    sessions: {
+      start: (req) => post('/me/sessions', req),
+      list: (page = 1) => get<Paginated<ChargingSession>>('/me/sessions', { query: { page } }),
+      // 200 with a session, or 200 `null` / 204 when there is none.
+      active: () => get<ChargingSession | null | undefined>('/me/sessions/active').then((s) => s ?? null),
+      get: (id) => get(`/me/sessions/${seg(id)}`),
+      begin: (id) => post(`/me/sessions/${seg(id)}/start`),
+      stop: (id) => post(`/me/sessions/${seg(id)}/stop`),
+      cancel: (id) => post(`/me/sessions/${seg(id)}/cancel`),
+    },
+
+    bookings: {
+      create: (req) => post('/me/bookings', req),
+      list: (page = 1) => get<Paginated<ServiceBooking>>('/me/bookings', { query: { page } }),
+      cancel: (id) => post(`/me/bookings/${seg(id)}/cancel`),
+    },
+
     vendors: {
       list: () => get<unknown>('/vendors', { auth: 'optional' }).then((v) => asArray<Vendor>(v)),
       get: (id) => get<Vendor>(`/vendors/${seg(id)}`, { auth: 'optional' }),
@@ -330,12 +380,22 @@ export function createHttpApi(opts: HttpApiOptions): EChargeXApi {
       listApiKeys: () => get<unknown>('/vendor/api-keys').then((v) => asArray(v)),
       createApiKey: (req) => post('/vendor/api-keys', req),
       revokeApiKey: (id) => del(`/vendor/api-keys/${seg(id)}`),
+      listServices: () => get<unknown>('/vendor/services').then((v) => asArray<PartnerService>(v)),
+      createService: (input) => post('/vendor/services', input),
+      updateService: (id, input) => put(`/vendor/services/${seg(id)}`, input),
+      deleteService: (id) => del(`/vendor/services/${seg(id)}`),
+      listBookings: (status) => get<unknown>('/vendor/bookings', { query: { status } }).then((v) => asArray<ServiceBooking>(v)),
+      updateBookingStatus: (id, req) => post(`/vendor/bookings/${seg(id)}/status`, req),
+      earnings: (days = 30) => get('/vendor/earnings', { query: { days } }),
+      payouts: () => get<unknown>('/vendor/payouts').then((v) => asArray<Payout>(v)),
     },
 
     admin: {
       listVendors: (status?: VendorStatus) => get<unknown>('/admin/vendors', { query: { status } }).then((v) => asArray<Vendor>(v)),
       setVendorStatus: (id, status, reason) => patch(`/admin/vendors/${seg(id)}/status`, reason ? { status, reason } : { status }),
       stats: () => get('/admin/stats'),
+      revenue: (days = 30) => get('/admin/revenue', { query: { days } }),
+      setVendorCommission: (id, req) => put(`/admin/vendors/${seg(id)}/commission`, req),
     },
 
     demo: {

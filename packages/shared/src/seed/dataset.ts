@@ -33,6 +33,8 @@ import {
   VENDOR_REPLIES_POSITIVE,
 } from './text';
 import { fakeGstin, VENDOR_SEEDS, type VendorSeed } from './vendors';
+import { buildCommerceSeed, chargingPartnerFields } from './commerce';
+import { CHARGING_PLANS } from './partners';
 
 const DAY_MS = 86_400_000;
 const MIN_MS = 60_000;
@@ -451,6 +453,7 @@ function buildVendor(seed: number, vs: VendorSeed, nowMs: number): Vendor {
     ocpiPartyId: `IN*${vs.code}`,
     stationCount: 0,
     rating: { average: 0, count: 0 },
+    ...chargingPartnerFields(vs.code, CHARGING_PLANS),
     createdAt: iso(createdMs),
     updatedAt: iso(Math.min(nowMs, createdMs + rng.int(1, Math.max(1, vs.ageDays)) * DAY_MS)),
   };
@@ -608,7 +611,22 @@ export function createSeedDataset(opts: SeedOptions = {}): SeedDataset {
     return { ...v, stationCount: own.length, rating: ratingFromReviews(reviews.filter((r) => ownIds.has(r.stationId))) };
   });
 
-  return { vendors, stations, reviews, users: buildUsers(seed, vendorsByCode, nowMs) };
+  const users = buildUsers(seed, vendorsByCode, nowMs);
+  const commerce = buildCommerceSeed(seed, nowMs, vendors, stations, users.find((u) => u.role === 'DRIVER'));
+  return {
+    vendors: [...vendors, ...commerce.partnerVendors],
+    stations,
+    reviews,
+    users: [...users, commerce.partnerUser],
+    customers: commerce.customers,
+    services: commerce.services,
+    wallets: commerce.wallets,
+    walletTransactions: commerce.walletTransactions,
+    sessions: commerce.sessions,
+    bookings: commerce.bookings,
+    ledger: commerce.ledger,
+    payouts: commerce.payouts,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -649,7 +667,7 @@ export interface NearbyDataset {
 
 /**
  * Deterministic synthetic stations (with reviews) within ~1–15 km of `center`.
- * Only APPROVED vendors are used when any are supplied.
+ * Only APPROVED charging-network vendors are used when any are supplied.
  */
 export function generateNearbyDataset(
   center: GeoPoint,
@@ -658,8 +676,10 @@ export function generateNearbyDataset(
   vendors: Vendor[],
   now: Date = new Date(),
 ): NearbyDataset {
-  const approved = vendors.filter((v) => v.status === 'APPROVED');
-  const pool = approved.length > 0 ? approved : vendors;
+  // Only charging networks operate stations (super-app partners of other categories are skipped).
+  const charging = vendors.filter((v) => !v.categories || v.categories.length === 0 || v.categories.includes('CHARGING_NETWORK'));
+  const approved = charging.filter((v) => v.status === 'APPROVED');
+  const pool = approved.length > 0 ? approved : charging;
   if (pool.length === 0 || count <= 0) return { stations: [], reviews: [] };
   const nowMs = now.getTime();
   const region = regionForPoint(center);

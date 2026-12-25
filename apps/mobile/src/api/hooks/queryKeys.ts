@@ -1,4 +1,4 @@
-import type { GeoPoint, StationSearchQuery, UUID, VendorStatus } from '@echargex/shared';
+import type { BookingStatus, GeoPoint, ServiceSearchQuery, StationSearchQuery, UUID, VendorStatus } from '@echargex/shared';
 
 /** Centralised, hierarchical query keys (invalidate by prefix). */
 export const queryKeys = {
@@ -28,11 +28,41 @@ export const queryKeys = {
     issues: ['vendorPortal', 'issues'] as const,
     reviews: ['vendorPortal', 'reviews'] as const,
     apiKeys: ['vendorPortal', 'apiKeys'] as const,
+    services: ['vendorPortal', 'services'] as const,
+    bookingsAll: ['vendorPortal', 'bookings'] as const,
+    bookings: (status?: BookingStatus) => ['vendorPortal', 'bookings', status ?? 'ALL'] as const,
+    earningsAll: ['vendorPortal', 'earnings'] as const,
+    earnings: (days: number) => ['vendorPortal', 'earnings', days] as const,
+    payouts: ['vendorPortal', 'payouts'] as const,
   },
   admin: {
     all: ['admin'] as const,
     vendors: (status?: VendorStatus) => ['admin', 'vendors', status ?? 'ALL'] as const,
     stats: ['admin', 'stats'] as const,
+    revenueAll: ['admin', 'revenue'] as const,
+    revenue: (days: number) => ['admin', 'revenue', days] as const,
+  },
+  // Super app (commerce)
+  commissionPlans: ['commissionPlans'] as const,
+  services: {
+    all: ['services'] as const,
+    search: (q: ServiceSearchQuery) => ['services', 'search', q] as const,
+    detail: (id: UUID) => ['services', 'detail', id] as const,
+  },
+  wallet: {
+    all: ['wallet'] as const,
+    summary: ['wallet', 'summary'] as const,
+    transactions: ['wallet', 'transactions'] as const,
+  },
+  sessions: {
+    all: ['sessions'] as const,
+    active: ['sessions', 'active'] as const,
+    list: ['sessions', 'list'] as const,
+    detail: (id: UUID) => ['sessions', 'detail', id] as const,
+  },
+  bookings: {
+    all: ['bookings'] as const,
+    list: ['bookings', 'list'] as const,
   },
 };
 
