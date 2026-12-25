@@ -66,9 +66,10 @@ to see what the native project will receive).
 | `development` | Android debug APK / iOS simulator build | `APP_VARIANT=development`, mock |
 | `preview` | Android APK, iOS ad hoc; internal distribution | `APP_VARIANT=preview`, `EXPO_PUBLIC_API_MODE=mock` |
 | `preview-http` | as preview | `EXPO_PUBLIC_API_MODE=http` + EAS env var `EXPO_PUBLIC_API_BASE_URL` |
+| `live` | as preview (installable APK) | `EXPO_PUBLIC_API_MODE=http` + `EXPO_PUBLIC_API_BASE_URL` **inline in eas.json** (placeholder `https://echargex-api.onrender.com/v1` — replace with the URL printed by `scripts/deploy/render-deploy.sh`) |
 | `production` | Android AAB / iOS App Store; remote auto-incremented build numbers | `APP_VARIANT=production`, `EXPO_PUBLIC_API_MODE=http` + EAS env var `EXPO_PUBLIC_API_BASE_URL` |
 
-`EXPO_PUBLIC_API_BASE_URL` for EAS is deliberately not in `eas.json`; define it per EAS environment
+Except for the `live` demo profile, `EXPO_PUBLIC_API_BASE_URL` for EAS is deliberately not in `eas.json`; define it per EAS environment
 (`npx eas-cli env:create --environment production --name EXPO_PUBLIC_API_BASE_URL --value https://… --visibility plaintext`).
 
 ## API (`apps/api`)
@@ -76,3 +77,14 @@ to see what the native project will receive).
 Validated at startup by `apps/api/src/config/env.ts` (zod). Required: `DATABASE_URL`
 (`postgres://…`, PostGIS), `JWT_ACCESS_SECRET` (≥ 32 chars). Everything else has defaults (port 3000,
 rate limits, CORS, Swagger, logging). See the API README / `.env.example` in `apps/api`.
+
+Container-only variables (read by `scripts/deploy/api-start.sh`, the image's start command):
+`DB_BOOTSTRAP_ON_START=true` runs migrate + seed-if-empty before the server (single-instance hosts);
+`PUBLIC_BASE_URL` falls back to `RENDER_EXTERNAL_URL` / `https://$FLY_APP_NAME.fly.dev` /
+`https://$RAILWAY_PUBLIC_DOMAIN`. Hosted deployments: [deploy.md](./deploy.md).
+
+### Live APK against a deployed API
+
+```bash
+EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_BASE_URL=https://<host>/v1 scripts/build-android-apk.sh
+```

@@ -1,0 +1,92 @@
+# eChargeX — Render Blueprint (https://render.com/docs/blueprint-spec)
+# One click: Render dashboard → New → Blueprint → pick this repo + branch → Apply.
+# Creates: a Docker web service (NestJS API) + a managed PostgreSQL 16 database (PostGIS).
+# Scripted alternative (same result through the REST API): scripts/deploy/render-deploy.sh
+# Full guide: docs/operations/deploy.md
+#
+# Monorepo notes
+#   - The API depends on packages/shared through a `file:` dependency, so the Docker build context
+#     must be the REPOSITORY ROOT. Do NOT set `rootDir: apps/api` (that would make the context
+#     apps/api and the build would miss packages/shared). `buildFilter` limits auto-deploys instead.
+#   - Render free web services have no pre-deploy step, so the container runs the DB bootstrap
+#     (migrate + seed-if-empty) itself on start: DB_BOOTSTRAP_ON_START=true (scripts/deploy/api-start.sh).
+#     On a paid plan, prefer `preDeployCommand: /usr/local/bin/echargex-start bootstrap` and set
+#     DB_BOOTSTRAP_ON_START=false (required once numInstances > 1).
+#
+# Free-plan caveats: the web service sleeps after ~15 min without traffic (first request then takes
+# ~30–60 s to wake), and free Render Postgres databases expire 30 days after creation unless upgraded.
+
+services:
+  - type: web
+    name: echargex-api
+    runtime: docker
+    # Repo is inferred from the repository the Blueprint lives in when omitted.
+    repo: https://github.com/Jayeskumar/echargeX
+    # TODO(after merge): change to `main` once claude/festive-franklin-bfskoz is merged — the
+    # Blueprint keeps deploying whatever branch is pinned here.
+    branch: claude/festive-franklin-bfskoz
+    region: singapore # closest Render region to India
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready # 200 only when PostgreSQL + PostGIS answer (live probe: /health/live)
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - scripts/deploy/api-start.sh
+        - render.yaml
+      ignoredPaths:
+        - apps/api/**/*.spec.ts
+        - apps/api/test/**
+        - apps/api/README.md
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PORT is injected by Render (10000); the API reads it. HOST defaults to 0.0.0.0.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: echargex-db
+          property: connectionString # Render's INTERNAL URL (private network, no TLS)
+      - key: DATABASE_SSL
+        value: "false" # internal URL is not TLS; use "true" only with the external URL
+      # DEMO_CHARGING_SPEEDUP (simulated charging clock) defaults to 1 in production; "12" makes demo
+      # sessions fill up quickly.
+      - key: DATABASE_POOL_MAX
+        value: "5"
+      - key: DB_BOOTSTRAP_ON_START
+        value: "true"
+      # dist/cli/bootstrap.js loads demo data (vendors, stations, demo accounts with password Demo@1234)
+      # only when the users table is empty. Set to "false" before onboarding real users.
+      - key: BOOTSTRAP_SEED
+        value: "true"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true # 256-bit random value, generated once by Render, never in git
+      # Native apps send no Origin header; list browser origins (Expo web, admin console) here.
+      - key: CORS_ORIGINS
+        value: http://localhost:8081,http://localhost:19006
+      # PUBLIC_BASE_URL (advertised in OpenAPI) defaults to RENDER_EXTERNAL_URL — see api-start.sh.
+      # Override with your custom domain, e.g. https://api.echargex.app
+      - key: TRUST_PROXY_HOPS
+        value: "1" # Render's load balancer; verify client IPs in logs (raise if they show proxy IPs)
+      - key: LOG_LEVEL
+        value: info
+      - key: LOG_PRETTY
+        value: "false"
+      - key: SWAGGER_ENABLED
+        value: "true"
+      - key: NODE_OPTIONS
+        value: --enable-source-maps --max-old-space-size=384 # free plan = 512 MB RAM
+
+databases:
+  - name: echargex-db
+    databaseName: echargex
+    user: echargex
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    # Render Postgres ships PostGIS, pg_trgm and citext; migration 0000_extensions.sql runs
+    # CREATE EXTENSION IF NOT EXISTS postgis / pg_trgm / citext as the database owner.
+    ipAllowList: [] # no public access — only services in the same Render region/workspace

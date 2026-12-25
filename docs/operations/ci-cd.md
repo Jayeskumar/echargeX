@@ -55,6 +55,19 @@ Setup: `eas init` (set `EAS_PROJECT_ID` / commit `extra.eas.projectId`), create 
 and store it as the `EXPO_TOKEN` secret, configure credentials once with `eas credentials`, and define
 `EXPO_PUBLIC_API_BASE_URL` as an EAS environment variable for `preview`/`production`.
 
+## `deploy-api.yml` — API image + Render redeploy
+
+Manual workflow (*Run workflow*): builds `apps/api/Dockerfile` (context = repo root, BuildKit GHA
+cache), pushes `ghcr.io/<owner>/echargex-api:{sha-<short>, <branch>, latest on the default branch}`
+using the built-in `GITHUB_TOKEN` (`packages: write`), then optionally POSTs the Render deploy hook.
+
+| Name | Kind | Purpose |
+|---|---|---|
+| `RENDER_DEPLOY_HOOK_URL` | secret | Render → service → Settings → Deploy Hook (skipped with a warning when unset) |
+| `ECX_API_PUBLIC_URL` | variable | e.g. `https://echargex-api.onrender.com` — enables the `/health/ready` smoke test |
+
+Hosting targets and first-time setup: [deploy.md](./deploy.md).
+
 ## Release process (suggested)
 
 1. Merge to `main` with green CI.

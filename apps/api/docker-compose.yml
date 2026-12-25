@@ -2,6 +2,13 @@
 #   cd apps/api
 #   JWT_ACCESS_SECRET=$(openssl rand -base64 48) docker compose up --build
 #   JWT_ACCESS_SECRET=... docker compose --profile demo up --build   # also loads demo data
+#
+# Production on any VPS (Docker + a DNS A/AAAA record pointing at the host, ports 80/443 open):
+#   cp .env.example .env.prod   # then edit: set the values listed in docs/operations/deploy.md § VPS
+#   docker compose --env-file .env.prod --profile prod up -d --build
+# The `prod` profile adds Caddy (automatic Let's Encrypt TLS for API_DOMAIN → api:3000). Set
+# API_BIND=127.0.0.1 so the API is only reachable through Caddy, and TRUST_PROXY_HOPS=1.
+# PostgreSQL is published on 127.0.0.1 only (use an SSH tunnel for psql).
 name: echargex
 
 x-api-image: &api-image
@@ -21,9 +28,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-echargex}
       POSTGRES_DB: echargex
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    shm_size: 256mb
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U echargex -d echargex"]
       interval: 5s
@@ -66,7 +75,7 @@ services:
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
     ports:
-      - "3000:3000"
+      - "${API_BIND:-0.0.0.0}:${API_PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -79,5 +88,23 @@ services:
       - ALL
     restart: unless-stopped
 
+  # --- production profile: TLS-terminating reverse proxy -----------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["prod"]
+    command: ["caddy", "reverse-proxy", "--from", "${API_DOMAIN:-localhost}", "--to", "api:3000"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

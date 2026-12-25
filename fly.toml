@@ -1,0 +1,57 @@
+# eChargeX API on Fly.io — run from the REPOSITORY ROOT (the build context must include packages/shared):
+#   fly launch --no-deploy --copy-config --name <app-name> --region sin   # once (or: fly apps create <app-name>)
+#   fly secrets set JWT_ACCESS_SECRET="$(openssl rand -base64 48)" DATABASE_URL='postgres://…?sslmode=require'
+#   fly deploy
+# Postgres with PostGIS: Neon (recommended; public-CA TLS works with DATABASE_SSL=true) or Supabase.
+# Full guide: docs/operations/deploy.md § Fly.io
+app = "echargex-api" # must be globally unique on Fly — change if taken
+primary_region = "sin" # Singapore (closest to India; Fly has no Indian region)
+kill_signal = "SIGTERM"
+kill_timeout = "10s"
+
+[build]
+  dockerfile = "apps/api/Dockerfile"
+
+[deploy]
+  # Runs once per release in a temporary machine, before new machines start: migrate + seed-if-empty.
+  release_command = "/usr/local/bin/echargex-start bootstrap"
+  strategy = "rolling"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "8080"
+  DATABASE_SSL = "true" # Neon/Supabase require TLS; certificate verified (DATABASE_SSL_REJECT_UNAUTHORIZED)
+  DATABASE_POOL_MAX = "5"
+  DB_BOOTSTRAP_ON_START = "false" # release_command does it
+  BOOTSTRAP_SEED = "true" # demo data only when the DB has no users; set "false" for real users
+  TRUST_PROXY_HOPS = "1" # Fly proxy
+  CORS_ORIGINS = "http://localhost:8081,http://localhost:19006"
+  LOG_LEVEL = "info"
+  LOG_PRETTY = "false"
+  SWAGGER_ENABLED = "true"
+  NODE_OPTIONS = "--enable-source-maps --max-old-space-size=384"
+  # PUBLIC_BASE_URL defaults to https://$FLY_APP_NAME.fly.dev (scripts/deploy/api-start.sh)
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop" # scale to zero when idle (cheapest); use "off" + min 1 for no cold starts
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "15s"
+    timeout = "3s"
+    method = "GET"
+    path = "/health/ready"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

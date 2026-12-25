@@ -1,0 +1,106 @@
+# eChargeX — build & publish the API container image, optionally redeploy Render.
+# Manual: Actions → "Deploy API" → Run workflow. Docs: docs/operations/deploy.md
+#
+# Image: ghcr.io/<owner>/echargex-api:{sha-<short>, <branch>, latest (default branch only)}
+# Secrets / variables (all optional):
+#   RENDER_DEPLOY_HOOK_URL  secret    Render → service → Settings → Deploy Hook. POSTing it redeploys the
+#                                     service from its pinned branch (Render builds the Dockerfile itself).
+#   ECX_API_PUBLIC_URL      variable  e.g. https://echargex-api.onrender.com — enables the post-deploy smoke test
+name: Deploy API
+
+on:
+  workflow_dispatch:
+    inputs:
+      trigger_render:
+        description: 'POST the Render deploy hook after pushing the image'
+        type: boolean
+        default: true
+      extra_tag:
+        description: 'Optional extra image tag (e.g. v1.0.0)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-api-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build & push API image (GHCR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.vars.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name (GHCR requires lowercase)
+        id: vars
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/echargex-api" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.vars.outputs.image }}
+          tags: |
+            type=sha,prefix=sha-
+            type=ref,event=branch
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ inputs.extra_tag }},enable=${{ inputs.extra_tag != '' }}
+
+      # Context = repo root: the API consumes packages/shared through a file: dependency.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  render:
+    name: Trigger Render deploy
+    needs: image
+    if: ${{ inputs.trigger_render }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      ECX_API_PUBLIC_URL: ${{ vars.ECX_API_PUBLIC_URL }}
+    steps:
+      - name: POST deploy hook
+        run: |
+          if [ -z "${RENDER_DEPLOY_HOOK_URL}" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL secret is not set — skipping the Render deploy."
+            exit 0
+          fi
+          # The hook URL embeds a key: never echo it.
+          curl -fsS -X POST --retry 3 --retry-delay 5 -o /tmp/hook.json "${RENDER_DEPLOY_HOOK_URL}"
+          echo "Render deploy triggered: $(jq -c '.deploy // .' /tmp/hook.json 2>/dev/null || true)"
+
+      - name: Smoke test (/health/ready)
+        if: ${{ env.ECX_API_PUBLIC_URL != '' && env.RENDER_DEPLOY_HOOK_URL != '' }}
+        run: |
+          url="${ECX_API_PUBLIC_URL%/}/health/ready"
+          # Give Render time to build (~5–10 min); the old version keeps serving until the new one is healthy.
+          sleep 240
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 20 "$url"; then echo; echo "Healthy: $url"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::$url did not become healthy"
+          exit 1

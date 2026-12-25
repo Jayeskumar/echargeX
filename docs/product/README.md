@@ -16,7 +16,8 @@ Native codebase) to find, filter and navigate to a compatible, available charger
 | Building the app or API | [System architecture](../architecture/system-architecture.md) → [Mobile architecture](../architecture/mobile-architecture.md) → [Data model](../architecture/data-model.md) → [Decisions](../architecture/decisions.md) |
 | Shipping a release | [Release & QA plan](./release-and-qa-plan.md) → [Compliance, privacy & security](./compliance-privacy-security.md) |
 | Measuring success | [Metrics & analytics](./metrics-and-analytics.md) |
-| Talking to partners/investors | [Market & business](./market-and-business.md) |
+| Talking to partners/investors | [Market & business](./market-and-business.md) → [Monetisation (commission model)](./monetization.md) → [Super app](./super-app.md) |
+| Deploying the backend | [Deploy guide](../operations/deploy.md) |
 
 ## Product (`docs/product/`)
 
@@ -30,6 +31,8 @@ Native codebase) to find, filter and navigate to a compatible, available charger
 | 6 | [market-and-business.md](./market-and-business.md) | India market dynamics, competitive landscape by category, differentiation, business model & vendor tiers, go-to-market |
 | 7 | [compliance-privacy-security.md](./compliance-privacy-security.md) | DPDP Act 2023, GDPR readiness, data inventory & retention, location consent, store policies, WCAG 2.2 AA commitments, security controls, CERT-In |
 | 8 | [release-and-qa-plan.md](./release-and-qa-plan.md) | Environments, versioning, release train, test pyramid, device matrix, Definition of Done, beta programme, store checklists, incident response |
+| 9 | [monetization.md](./monetization.md) | Commission plans (Starter 10 % · Growth 7 % + ₹4,999/mo · Enterprise 5 % + ₹24,999/mo), GST on commission, payouts, worked examples, revenue projections, unit economics, risks |
+| 10 | [super-app.md](./super-app.md) | Partner categories, driver journeys (charge & pay, wallet, rewards, services marketplace), partner journeys, roadmap (Razorpay, KYC for payouts, OCPI roaming) |
 
 ## Architecture (`docs/architecture/`)
 

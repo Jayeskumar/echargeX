@@ -63,6 +63,34 @@ Demo accounts (password `Demo@1234`):
 | Vendor (pending verification) | `pending.vendor@echargex.demo` |
 | Platform admin | `admin@echargex.demo` |
 
+## Hosting the backend
+
+The API ships as one Docker image (`apps/api/Dockerfile`, build context = repo root). Fastest path:
+**Render** (free tier, Singapore) — either *New → Blueprint* on this repo (`render.yaml`), or
+
+```bash
+RENDER_API_KEY=… scripts/deploy/render-deploy.sh   # creates/reuses Postgres + API, deploys, prints the URL
+EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_BASE_URL=https://<host>/v1 scripts/build-android-apk.sh   # live APK
+```
+
+Alternatives: Fly.io + Neon (`fly.toml`), Railway (`railway.json`), any VPS with Docker Compose
+(`--profile prod`, automatic HTTPS via Caddy), or the GHCR image from the *Deploy API* workflow.
+See [`docs/operations/deploy.md`](docs/operations/deploy.md).
+
+## Business model
+
+Discovery is free for drivers. Drivers pay in-app (wallet) for charging and partner services; eChargeX keeps a
+commission per transaction plus 18 % GST on it and pays partners out weekly (daily on Enterprise):
+
+| Plan | Commission | Monthly fee |
+|---|---|---|
+| Starter | 10 % | ₹0 |
+| Growth | 7 % | ₹4,999 |
+| Enterprise | 5 % (negotiable) | ₹24,999 |
+
+Details, worked examples and projections: [`docs/product/monetization.md`](docs/product/monetization.md);
+partner categories and journeys: [`docs/product/super-app.md`](docs/product/super-app.md).
+
 ## Optional API keys
 
 You don't need any keys to run the app. Optional integrations:
