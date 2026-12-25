@@ -1,5 +1,22 @@
 import type {
   ApiKey,
+  ChargingSession,
+  CommissionPlan,
+  CreateBookingRequest,
+  Payout,
+  PartnerService,
+  PlatformRevenue,
+  ServiceBooking,
+  ServiceInput,
+  ServiceSearchQuery,
+  StartSessionRequest,
+  TopUpRequest,
+  TopUpResult,
+  UpdateBookingStatusRequest,
+  UpdateVendorCommissionRequest,
+  VendorEarnings,
+  Wallet,
+  WalletTransaction,
   AuthSession,
   AuthTokens,
   Connector,
@@ -32,7 +49,7 @@ import type {
 
 /** Editable vendor (business) profile fields. */
 export type VendorProfileUpdate = Partial<
-  Pick<Vendor, 'name' | 'legalName' | 'taxId' | 'website' | 'supportEmail' | 'supportPhone' | 'brandColor' | 'logoUrl' | 'address'>
+  Pick<Vendor, 'name' | 'legalName' | 'taxId' | 'website' | 'supportEmail' | 'supportPhone' | 'brandColor' | 'logoUrl' | 'address' | 'categories'>
 >;
 
 export interface AdminStats {
@@ -79,6 +96,37 @@ export interface EChargeXApi {
     get(id: UUID): Promise<Vendor>;
   };
 
+  /** Super app: public partner marketplace and commission plans. */
+  marketplace: {
+    commissionPlans(): Promise<CommissionPlan[]>;
+    searchServices(query: ServiceSearchQuery): Promise<Paginated<PartnerService>>;
+    getService(id: UUID): Promise<PartnerService>;
+  };
+
+  /** Super app: driver wallet, charging sessions and service bookings (signed-in users). */
+  wallet: {
+    get(): Promise<Wallet>;
+    transactions(page?: number): Promise<Paginated<WalletTransaction>>;
+    topUp(req: TopUpRequest): Promise<TopUpResult>;
+  };
+
+  sessions: {
+    start(req: StartSessionRequest): Promise<ChargingSession>;
+    list(page?: number): Promise<Paginated<ChargingSession>>;
+    active(): Promise<ChargingSession | null>;
+    get(id: UUID): Promise<ChargingSession>;
+    /** RESERVED -> CHARGING */
+    begin(id: UUID): Promise<ChargingSession>;
+    stop(id: UUID): Promise<ChargingSession>;
+    cancel(id: UUID): Promise<ChargingSession>;
+  };
+
+  bookings: {
+    create(req: CreateBookingRequest): Promise<ServiceBooking>;
+    list(page?: number): Promise<Paginated<ServiceBooking>>;
+    cancel(id: UUID): Promise<ServiceBooking>;
+  };
+
   me: {
     updateProfile(req: UpdateProfileRequest): Promise<User>;
     deleteAccount(): Promise<void>;
@@ -108,12 +156,23 @@ export interface EChargeXApi {
     listApiKeys(): Promise<ApiKey[]>;
     createApiKey(req: CreateApiKeyRequest): Promise<CreatedApiKey>;
     revokeApiKey(id: UUID): Promise<void>;
+    // Super app: partner services, bookings, earnings and payouts
+    listServices(): Promise<PartnerService[]>;
+    createService(input: ServiceInput): Promise<PartnerService>;
+    updateService(id: UUID, input: ServiceInput): Promise<PartnerService>;
+    deleteService(id: UUID): Promise<void>;
+    listBookings(status?: ServiceBooking['status']): Promise<ServiceBooking[]>;
+    updateBookingStatus(id: UUID, req: UpdateBookingStatusRequest): Promise<ServiceBooking>;
+    earnings(days?: number): Promise<VendorEarnings>;
+    payouts(): Promise<Payout[]>;
   };
 
   admin: {
     listVendors(status?: VendorStatus): Promise<Vendor[]>;
     setVendorStatus(id: UUID, status: VendorStatus, reason?: string): Promise<Vendor>;
     stats(): Promise<AdminStats>;
+    revenue(days?: number): Promise<PlatformRevenue>;
+    setVendorCommission(id: UUID, req: UpdateVendorCommissionRequest): Promise<Vendor>;
   };
 
   /** Demo-mode only helpers (no-ops / rejects in http mode). */

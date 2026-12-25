@@ -17,6 +17,8 @@
 // Primitive value objects
 // ---------------------------------------------------------------------------
 
+import type { CommissionPlanId, PartnerCategory } from './commerce';
+
 export type ISODateString = string;
 export type UUID = string;
 
@@ -237,6 +239,14 @@ export interface Vendor {
   ocpiPartyId?: string;
   stationCount: number;
   rating: RatingSummary;
+  /** Super app: what the brand offers (defaults to ['CHARGING_NETWORK'] when absent). */
+  categories?: PartnerCategory[];
+  /** Commission plan (defaults to 'STARTER' when absent). */
+  commissionPlan?: CommissionPlanId;
+  /** Negotiated commission % overriding the plan rate; null/absent = plan rate. */
+  commissionRateOverridePct?: number | null;
+  /** Published partner services in the marketplace. */
+  serviceCount?: number;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
@@ -374,7 +384,11 @@ export interface RegisterVendorRequest {
     supportPhone: string;
     brandColor?: string;
     address: PostalAddress;
+    /** Super app: business categories (defaults to ['CHARGING_NETWORK']). */
+    categories?: PartnerCategory[];
   };
+  /** Chosen commission plan (defaults to 'STARTER'). */
+  commissionPlan?: CommissionPlanId;
   acceptedTermsVersion: string;
 }
 
@@ -480,4 +494,6 @@ export type ApiErrorCode =
   | 'CONFLICT'
   | 'RATE_LIMITED'
   | 'VENDOR_NOT_APPROVED'
+  | 'INSUFFICIENT_FUNDS'
+  | 'CONNECTOR_UNAVAILABLE'
   | 'INTERNAL';
