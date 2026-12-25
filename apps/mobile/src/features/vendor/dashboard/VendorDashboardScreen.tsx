@@ -4,13 +4,16 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
+import { useVendorBookings, useVendorServices } from '@/api/hooks';
 import { useMyVendor, useVendorDashboard, useVendorIssues, useVendorReviews, useVendorStations } from '@/api/hooks/vendor';
-import { Avatar, Banner, Button, Card, EmptyState, ErrorState, Screen, SectionHeader, SegmentedControl, Skeleton, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ErrorState, Screen, SectionHeader, SegmentedControl, Skeleton, StatTile, Text } from '@/components/ui';
 import { useSessionStore } from '@/stores/session';
 import { useTheme } from '@/theme';
 import { formatCurrency, formatRating } from '@/utils/format';
 
+import { partnerCapabilities } from '../commerce/money';
 import { BarChart } from '../components/BarChart';
+import { EarningsSnapshotCard } from '../earnings/EarningsSnapshotCard';
 import { IssueRow } from '../components/IssueRow';
 import { KpiTile } from '../components/KpiTile';
 import { ReviewCard } from '../components/ReviewCard';
@@ -28,15 +31,22 @@ export function VendorDashboardScreen() {
   const { t: tr } = useTranslation('vendor');
   const user = useSessionStore((s) => s.user);
   const vendor = useMyVendor();
-  const dashboard = useVendorDashboard();
+  const caps = partnerCapabilities(vendor.data);
+  const dashboard = useVendorDashboard({ enabled: caps.hasStations });
   const issues = useVendorIssues();
   const reviews = useVendorReviews();
-  const stations = useVendorStations();
+  const stations = useVendorStations({ enabled: caps.hasStations });
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.allSettled([dashboard.refetch(), issues.refetch(), reviews.refetch(), vendor.refetch(), stations.refetch()]);
+    await Promise.allSettled([
+      caps.hasStations ? dashboard.refetch() : Promise.resolve(),
+      issues.refetch(),
+      reviews.refetch(),
+      vendor.refetch(),
+      caps.hasStations ? stations.refetch() : Promise.resolve(),
+    ]);
     setRefreshing(false);
   };
 
@@ -97,7 +107,11 @@ export function VendorDashboardScreen() {
           />
         ) : null}
 
-        {dashboard.isPending ? (
+        <EarningsSnapshotCard />
+
+        {caps.hasServices ? <ServicesSnapshot /> : null}
+
+        {!caps.hasStations ? null : dashboard.isPending ? (
           <DashboardSkeleton />
         ) : dashboard.isError ? (
           <ErrorState error={dashboard.error} onRetry={() => dashboard.refetch()} />
@@ -106,6 +120,8 @@ export function VendorDashboardScreen() {
         )}
 
         {/* Recent activity */}
+        {caps.hasStations ? (
+        <>
         <View style={{ gap: t.spacing.md }}>
           <SectionHeader
             title={tr('dashboard.recentIssues')}
@@ -159,8 +175,47 @@ export function VendorDashboardScreen() {
             ))
           )}
         </View>
+        </>
+        ) : null}
       </View>
     </Screen>
+  );
+}
+
+/** Partners with bookable categories: catalogue + bookings at a glance. */
+function ServicesSnapshot() {
+  const t = useTheme();
+  const { t: tr } = useTranslation('vendor');
+  const services = useVendorServices();
+  const upcoming = useVendorBookings('CONFIRMED');
+  const inProgress = useVendorBookings('IN_PROGRESS');
+  const published = services.data?.filter((s) => s.isPublished).length;
+  return (
+    <View style={{ gap: t.spacing.md }}>
+      <SectionHeader title={tr('dashboard.servicesTitle')} actionLabel={tr('dashboard.manageServices')} onAction={() => router.push('/vendor/services')} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md }}>
+        <StatTile
+          style={{ flexBasis: '46%', flexGrow: 1 }}
+          testID="kpi-services"
+          icon="toolbox-outline"
+          tone="brand"
+          label={tr('dashboard.servicesLive')}
+          value={services.data ? `${formatInt(published ?? 0)}/${formatInt(services.data.length)}` : '–'}
+          caption={tr('kpi.stationsCaption')}
+          onPress={() => router.push('/vendor/services')}
+        />
+        <StatTile
+          style={{ flexBasis: '46%', flexGrow: 1 }}
+          testID="kpi-bookings"
+          icon="calendar-check-outline"
+          tone={(upcoming.data?.length ?? 0) > 0 ? 'warning' : 'neutral'}
+          label={tr('dashboard.upcomingBookings')}
+          value={upcoming.data ? formatInt(upcoming.data.length + (inProgress.data?.length ?? 0)) : '–'}
+          caption={tr('dashboard.inProgress', { count: inProgress.data?.length ?? 0 })}
+          onPress={() => router.push({ pathname: '/vendor/inbox', params: { tab: 'bookings' } })}
+        />
+      </View>
+    </View>
   );
 }
 

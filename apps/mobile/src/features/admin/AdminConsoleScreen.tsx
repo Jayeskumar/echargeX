@@ -4,11 +4,13 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
 
+import { usePlatformRevenue } from '@/api/hooks';
 import { useAdminStats, useAdminVendors } from '@/api/hooks/admin';
-import { EmptyState, ErrorState, IconButton, Skeleton, SkeletonListItem, Text } from '@/components/ui';
+import { Card, EmptyState, ErrorState, Icon, IconButton, Skeleton, SkeletonListItem, Text } from '@/components/ui';
 import { useVendorSignOut } from '@/features/vendor/account/useVendorSignOut';
 import { ChoiceChips } from '@/features/vendor/components/FormBits';
 import { KpiTile } from '@/features/vendor/components/KpiTile';
+import { formatMinor, formatPct } from '@/features/vendor/commerce/money';
 import { formatInt } from '@/features/vendor/format';
 import { useTheme } from '@/theme';
 
@@ -70,6 +72,7 @@ export function AdminConsoleScreen() {
           <KpiTile icon="message-alert-outline" tone={stats.data.openIssues > 0 ? 'danger' : 'neutral'} label={tr('stats.openIssues')} value={formatInt(stats.data.openIssues)} />
         </View>
       )}
+      <RevenueTeaser />
       <Text variant="h3" accessibilityRole="header">
         {tr('console.queueTitle')}
       </Text>
@@ -123,5 +126,50 @@ export function AdminConsoleScreen() {
         testID="admin-console"
       />
     </>
+  );
+}
+
+/** Revenue entry point: 30-day platform revenue at a glance; opens the Revenue screen. */
+function RevenueTeaser() {
+  const t = useTheme();
+  const { t: tr } = useTranslation('admin');
+  const revenue = usePlatformRevenue(30);
+  const d = revenue.data;
+  const total = d ? formatMinor(d.commissionMinor + d.subscriptionMinor, d.currency) : '–';
+  return (
+    <Card
+      testID="admin-revenue-link"
+      onPress={() => router.push('/admin/revenue')}
+      accessibilityLabel={d ? tr('revenue.teaserA11y', { total, gmv: formatMinor(d.gmvMinor, d.currency), take: formatPct(d.takeRatePct) }) : tr('revenue.title')}
+      accessibilityHint={tr('revenue.teaserHint')}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
+        <View style={{ width: 44, height: 44, borderRadius: t.radii.md, backgroundColor: t.colors.toneBg.success, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="finance" size={22} color={t.colors.toneFg.success} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="overline" color="textMuted">
+            {tr('revenue.teaserLabel')}
+          </Text>
+          {revenue.isPending ? (
+            <Skeleton width={140} height={24} />
+          ) : (
+            <Text variant="h2" tabular>
+              {total}
+            </Text>
+          )}
+          {d ? (
+            <Text variant="caption" color="textMuted">
+              {tr('revenue.teaserCaption', { gmv: formatMinor(d.gmvMinor, d.currency), take: formatPct(d.takeRatePct) })}
+            </Text>
+          ) : revenue.isError ? (
+            <Text variant="caption" color="danger">
+              {tr('revenue.teaserError')}
+            </Text>
+          ) : null}
+        </View>
+        <Icon name="chevron-right" size={20} color="textSubtle" />
+      </View>
+    </Card>
   );
 }

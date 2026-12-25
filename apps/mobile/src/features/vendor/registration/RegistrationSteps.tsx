@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@echargex/shared';
+import { DEFAULT_COMMISSION_PLANS, PARTNER_CATEGORY_META, TERMS_VERSION } from '@echargex/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect } from 'react';
@@ -6,11 +6,16 @@ import { Controller, useForm, useWatch, type FieldValues, type Path, type UseFor
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Avatar, Banner, Button, Card, FormTextField, Screen, SectionHeader, Text } from '@/components/ui';
+import { useCommissionPlans } from '@/api/hooks';
+import { Avatar, Badge, Banner, Button, Card, FadeInUp, FormTextField, Icon, Screen, SectionHeader, Text } from '@/components/ui';
 import { env } from '@/config/env';
 import { logger } from '@/services/logger';
 import { useTheme } from '@/theme';
 
+import { CategoryGrid } from '../commerce/components/CategoryGrid';
+import { CommissionCalculator } from '../commerce/components/CommissionCalculator';
+import { PlanCard } from '../commerce/components/PlanCard';
+import { planById } from '../commerce/money';
 import { BrandColorPicker } from '../components/BrandColorPicker';
 import { CheckboxRow, ChoiceChips, FormSection, SummaryRow } from '../components/FormBits';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
@@ -23,7 +28,9 @@ import {
   reviewSchema,
   type AccountValues,
   type BusinessValues,
+  planSchema,
   type ContactValues,
+  type PlanValues,
   type RegistrationData,
   type ReviewValues,
 } from './schemas';
@@ -139,6 +146,15 @@ export function BusinessStep({ index, stepTitles, initial, onNext, bindGetter, s
       onNext={handleSubmit(onNext)}
       banner={banner}
     >
+      <FormSection title={tr('register.business.offerTitle')} subtitle={tr('register.business.offerSubtitle')} icon="storefront-outline">
+        <Controller
+          control={control}
+          name="categories"
+          render={({ field: { value, onChange }, fieldState }) => (
+            <CategoryGrid testID="field-categories" value={value} onChange={onChange} error={fieldState.error?.message} />
+          )}
+        />
+      </FormSection>
       <FormTextField
         control={control}
         name="name"
@@ -416,7 +432,79 @@ export function AccountStep({ index, stepTitles, initial, onNext, onBack, bindGe
 }
 
 // ---------------------------------------------------------------------------
-// Step 4 — Review & terms
+// Step 4 — Commission plan
+// ---------------------------------------------------------------------------
+const VALUE_PROPS = [
+  { icon: 'account-group-outline', key: 'reach' },
+  { icon: 'cash-check', key: 'payOnEarn' },
+  { icon: 'bank-transfer-in', key: 'payouts' },
+] as const;
+
+export function PlanStep({ index, stepTitles, initial, onNext, onBack, bindGetter }: StepProps<PlanValues>) {
+  const t = useTheme();
+  const { t: tr } = useTranslation('vendor');
+  const plansQuery = useCommissionPlans();
+  // Plans are part of the shared contract: show the defaults instantly, refresh from the API.
+  const plans = plansQuery.data ?? Object.values(DEFAULT_COMMISSION_PLANS);
+  const { control, handleSubmit, getValues } = useForm<PlanValues>({ resolver: zodResolver(planSchema), defaultValues: initial });
+  useEffect(() => {
+    bindGetter(() => getValues());
+    return () => bindGetter(null);
+  }, [bindGetter, getValues]);
+  const selectedId = useWatch({ control, name: 'commissionPlan' });
+  const selected = planById(selectedId, plans);
+
+  return (
+    <StepShell
+      index={index}
+      stepTitles={stepTitles}
+      title={tr('register.plan.title')}
+      subtitle={tr('register.plan.subtitle')}
+      onBack={onBack ? () => onBack(getValues()) : undefined}
+      onNext={handleSubmit(onNext)}
+    >
+      <View style={{ gap: t.spacing.sm, padding: t.spacing.lg, borderRadius: t.radii.xl, backgroundColor: t.colors.toneBg.brand }}>
+        <Text variant="h3" color={t.colors.toneFg.brand}>
+          {tr('register.plan.heroTitle')}
+        </Text>
+        {VALUE_PROPS.map((v) => (
+          <View key={v.key} style={{ flexDirection: 'row', gap: t.spacing.sm, alignItems: 'center' }}>
+            <Icon name={v.icon} size={20} color={t.colors.toneFg.brand} />
+            <Text variant="callout" style={{ flex: 1 }}>
+              {tr(`register.plan.props.${v.key}`)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Controller
+        control={control}
+        name="commissionPlan"
+        render={({ field: { value, onChange } }) => (
+          <View style={{ gap: t.spacing.md }} accessibilityRole="radiogroup">
+            {plans.map((p, i) => (
+              <FadeInUp key={p.id} index={i}>
+                <PlanCard
+                  testID={`plan-${p.id}`}
+                  plan={p}
+                  selected={value === p.id}
+                  onSelect={() => onChange(p.id)}
+                  badge={p.id === 'GROWTH' ? tr('plans.popular') : p.monthlyFeeMinor === 0 ? tr('plans.free') : undefined}
+                />
+              </FadeInUp>
+            ))}
+          </View>
+        )}
+      />
+      <CommissionCalculator testID="plan-calculator" plan={selected} />
+      <Text variant="caption" color="textSubtle">
+        {tr('register.plan.footnote')}
+      </Text>
+    </StepShell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Step 5 — Review & terms
 // ---------------------------------------------------------------------------
 export function ReviewStep({
   index,
@@ -446,6 +534,7 @@ export function ReviewStep({
   });
   const { business, contact, account } = data;
   const c = countryOption(business.country);
+  const plan = planById(data.plan.commissionPlan);
   const open = (url: string) => {
     WebBrowser.openBrowserAsync(url).catch((e) => logger.warn('vendor', 'Unable to open browser', e));
   };
@@ -474,6 +563,11 @@ export function ReviewStep({
         <SummaryRow label={c.taxLabel} value={business.taxId.toUpperCase()} mono />
         <SummaryRow label={tr('fields.website')} value={business.website} />
         <SummaryRow label={tr('fields.country')} value={c.name} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs, marginTop: t.spacing.sm }}>
+          {business.categories.map((k) => (
+            <Badge key={k} icon={PARTNER_CATEGORY_META[k].icon} label={tr(`categories.${k}.label`, { defaultValue: PARTNER_CATEGORY_META[k].label })} tone="brand" size="sm" />
+          ))}
+        </View>
       </Card>
       <Card>
         <SectionHeader title={tr('register.steps.contact')} actionLabel={tc('actions.edit')} onAction={() => onEditStep(1)} style={{ marginBottom: t.spacing.sm }} />
@@ -490,6 +584,10 @@ export function ReviewStep({
         <SummaryRow label={tr('fields.workEmail')} value={account.email} />
         <SummaryRow label={tr('fields.phone')} value={account.phone} />
         <SummaryRow label={tr('fields.password')} value="••••••••" />
+      </Card>
+      <Card>
+        <SectionHeader title={tr('register.steps.plan')} actionLabel={tc('actions.edit')} onAction={() => onEditStep(3)} style={{ marginBottom: t.spacing.sm }} />
+        <PlanCard plan={plan} compact />
       </Card>
       <Banner tone="info" icon="shield-check-outline" title={tr('register.review.nextTitle')} message={tr('register.review.nextBody')} />
       <Controller

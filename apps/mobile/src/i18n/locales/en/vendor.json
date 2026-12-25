@@ -6,7 +6,11 @@
     "inbox": "Inbox",
     "inboxA11y_one": "Inbox, {{count}} open issue",
     "inboxA11y_other": "Inbox, {{count}} open issues",
-    "account": "Account"
+    "account": "Account",
+    "services": "Services",
+    "earnings": "Earnings",
+    "inboxPendingA11y_one": "Inbox, {{count}} item needs attention",
+    "inboxPendingA11y_other": "Inbox, {{count}} items need attention"
   },
   "fields": {
     "optional": "Optional",
@@ -68,7 +72,12 @@
     "maxPhotos": "Up to {{max}} photos.",
     "connectorsMin": "Add at least one connector.",
     "connectorsMax": "A station can have up to {{max}} connectors.",
-    "scopesRequired": "Select at least one scope."
+    "scopesRequired": "Select at least one scope.",
+    "categories": "Choose at least one thing your business offers.",
+    "categoryNotOffered": "Pick one of the categories your business is registered for.",
+    "price": "Enter a price in rupees, e.g. 1499 or 1499.50.",
+    "pricePositive": "Price must be more than ₹0.",
+    "duration": "Enter whole minutes between {{min}} and {{max}}."
   },
   "passwordStrength": {
     "empty": "",
@@ -90,12 +99,15 @@
       "business": "Business",
       "contact": "Contact & address",
       "account": "Admin account",
-      "review": "Review"
+      "review": "Review",
+      "plan": "Plan"
     },
     "business": {
       "title": "Tell us about your business",
       "subtitle": "Any charge-point operator can list on eChargeX — whatever your brand or hardware.",
-      "preview": "Drivers will see"
+      "preview": "Drivers will see",
+      "offerTitle": "What does your business offer?",
+      "offerSubtitle": "Pick everything you do — one listing reaches every EV driver on eChargeX."
     },
     "contact": {
       "title": "Contact & address",
@@ -135,7 +147,18 @@
     "keepEditing": "Keep editing",
     "discard": "Discard",
     "submitted": "Application submitted. We'll verify your business shortly.",
-    "emailTaken": "An account with this email already exists."
+    "emailTaken": "An account with this email already exists.",
+    "plan": {
+      "title": "Choose how you grow",
+      "subtitle": "Reach every EV driver; pay only when you earn. Switch plans any time.",
+      "heroTitle": "One app. Every EV driver. Zero setup cost.",
+      "props": {
+        "reach": "Get discovered by drivers of every EV brand, on the map and in the marketplace.",
+        "payOnEarn": "No listing fee on Starter — a small commission only on paid in-app orders.",
+        "payouts": "Drivers pay in the app; we settle to your bank every week with a full statement."
+      },
+      "footnote": "Commission is charged on the GST-inclusive amount drivers pay. GST at 18% applies to the commission only. Drivers never see your commission."
+    }
   },
   "pending": {
     "headerTitle": "Verification",
@@ -207,7 +230,13 @@
     "recentReviews": "Latest reviews",
     "seeAll": "See all",
     "noOpenIssues": "No open issues. Nice work!",
-    "noReviews": "No reviews yet."
+    "noReviews": "No reviews yet.",
+    "servicesTitle": "Services & bookings",
+    "manageServices": "Manage",
+    "servicesLive": "Services live",
+    "upcomingBookings": "Open bookings",
+    "inProgress_one": "{{count}} in progress",
+    "inProgress_other": "{{count}} in progress"
   },
   "kpi": {
     "stations": "Stations published",
@@ -299,8 +328,24 @@
       "dayOpenA11y": "Open on {{day}}",
       "opensA11y": "{{day}} opening time",
       "closesA11y": "{{day}} closing time",
-      "days": { "0": "Sun", "1": "Mon", "2": "Tue", "3": "Wed", "4": "Thu", "5": "Fri", "6": "Sat" },
-      "daysLong": { "0": "Sunday", "1": "Monday", "2": "Tuesday", "3": "Wednesday", "4": "Thursday", "5": "Friday", "6": "Saturday" }
+      "days": {
+        "0": "Sun",
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat"
+      },
+      "daysLong": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
     },
     "accessType": "Who can charge here",
     "parkingFee": "Parking fee applies",
@@ -415,7 +460,8 @@
   "inbox": {
     "title": "Inbox",
     "issues": "Issues",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "bookings": "Bookings"
   },
   "issues": {
     "status": {
@@ -498,7 +544,9 @@
     "suspendedNote": "Your account is suspended, so the profile is read-only. Contact support for help.",
     "platformIds": "Platform identifiers",
     "ocpiPartyId": "OCPI party ID",
-    "vendorId": "Vendor ID"
+    "vendorId": "Vendor ID",
+    "offerTitle": "What you offer",
+    "offerSubtitle": "Controls your portal sections and where drivers find you."
   },
   "apiKeys": {
     "title": "API keys",
@@ -547,5 +595,220 @@
     "secretCloseConfirm": "Close anyway",
     "goBack": "Go back",
     "close": "Close"
+  },
+  "categories": {
+    "CHARGING_NETWORK": {
+      "label": "Charging network",
+      "description": "Public or semi-public charging stations"
+    },
+    "BATTERY_SWAP": {
+      "label": "Battery swap",
+      "description": "Swap stations for 2/3-wheelers and fleets"
+    },
+    "EV_SERVICE": {
+      "label": "EV service & repair",
+      "description": "Servicing, diagnostics and repairs"
+    },
+    "HOME_CHARGER_INSTALL": {
+      "label": "Home charger install",
+      "description": "Wallbox supply and installation"
+    },
+    "ROADSIDE_ASSISTANCE": {
+      "label": "Roadside assistance",
+      "description": "Mobile charging, towing and on-road help"
+    },
+    "EV_RENTAL": {
+      "label": "EV rental",
+      "description": "Hourly and daily electric vehicle rental"
+    },
+    "INSURANCE": {
+      "label": "EV insurance",
+      "description": "Vehicle and battery insurance plans"
+    },
+    "ACCESSORIES": {
+      "label": "Accessories",
+      "description": "Cables, adapters and portable chargers"
+    }
+  },
+  "plans": {
+    "perMonth": "{{amount}}/month",
+    "noMonthlyFee": "No monthly fee",
+    "rate": "{{rate}} per transaction",
+    "perTransaction": "per paid transaction",
+    "fixedFee": "+ {{amount}} per order",
+    "calculatorTitle": "What you keep",
+    "keepPrefix": "On {{sales}} of sales you keep",
+    "sales": "Sales paid by drivers",
+    "commissionLine": "Platform commission ({{rate}})",
+    "gstLine": "GST on commission ({{rate}}%)",
+    "youKeep": "You keep",
+    "subscriptionNote": "Plus a flat {{amount}}/month subscription — worth it once your monthly sales pass the break-even point.",
+    "noSubscriptionNote": "Nothing else to pay — no setup, listing or monthly fees.",
+    "popular": "Most popular",
+    "free": "Free to start"
+  },
+  "services": {
+    "title": "Services",
+    "subtitle": "What drivers can book and pay for in the app.",
+    "newTitle": "New service",
+    "editTitle": "Edit service",
+    "new": "New",
+    "pendingNote": "You can prepare drafts now. Services go live once your business is verified.",
+    "published": "Published",
+    "drafts": "Drafts",
+    "draft": "Draft",
+    "emptyPublishedTitle": "Nothing live yet",
+    "emptyPublishedBody": "Publish a service so drivers nearby can book and pay in the app.",
+    "emptyDraftTitle": "No drafts",
+    "emptyDraftBody": "Drafts you save without publishing appear here.",
+    "rowA11y": "{{title}}, {{category}}, {{price}}, {{status}}, serves {{area}}",
+    "rowHint": "Opens the service editor",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "notFoundTitle": "Service not found",
+    "notFoundBody": "This service was removed or never existed.",
+    "backToList": "Back to services",
+    "saved": "Service updated",
+    "created": "Service created",
+    "deleted": "Service deleted",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteBody": "It disappears from the marketplace. Existing bookings are not affected.",
+    "delete": "Delete service",
+    "save": "Save changes",
+    "create": "Create service",
+    "readOnly": "Your account is read-only while it is rejected or suspended.",
+    "basics": "Service details",
+    "category": "Category",
+    "categoryHelper": "Only categories your business offers. Add more in Business profile.",
+    "titleField": "Title",
+    "titlePlaceholder": "e.g. Full EV health check",
+    "description": "Description",
+    "descriptionPlaceholder": "What is included, what drivers should prepare…",
+    "pricing": "Price & coverage",
+    "pricingSubtitle": "Drivers pay this GST-inclusive price in the app.",
+    "price": "Price (₹)",
+    "priceHelper": "GST-inclusive, e.g. 1499",
+    "payout": "You receive {{net}} per booking",
+    "payoutBreakdown": "After {{commission}} commission ({{rate}}%, {{plan}} plan) + {{gst}} GST on commission.",
+    "payoutA11y": "You receive {{net}} per booking after {{rate}} percent commission and GST",
+    "duration": "Duration (minutes)",
+    "durationHelper": "Optional — helps drivers plan.",
+    "serviceArea": "Service area",
+    "serviceAreaPlaceholder": "e.g. Bengaluru",
+    "visibility": "Visibility",
+    "publish": "Publish to marketplace",
+    "publishHelper": "Visible to drivers and bookable right away.",
+    "publishLocked": "Available once your business is verified. Saved as a draft for now."
+  },
+  "bookings": {
+    "status": {
+      "CONFIRMED": "Upcoming",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "filter": {
+      "CONFIRMED": "Upcoming",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "ALL": "All"
+    },
+    "cardA11y": "{{title}} for {{customer}}, {{when}}, {{amount}}, {{status}}",
+    "refunded": "Refunded to driver",
+    "actions": {
+      "start": "Start",
+      "complete": "Complete",
+      "cancel": "Cancel"
+    },
+    "actionsA11y": {
+      "start": "Start {{title}} for {{customer}}",
+      "complete": "Mark {{title}} for {{customer}} as completed",
+      "cancel": "Cancel {{title}} for {{customer}}"
+    },
+    "toast": {
+      "start": "{{title}} started",
+      "complete": "{{title}} completed — earnings updated",
+      "cancel": "Booking cancelled"
+    },
+    "cancelTitle": "Cancel this booking?",
+    "cancelBody": "{{customer}} will be notified and refunded in full.",
+    "keep": "Keep booking",
+    "emptyTitle": "No bookings here",
+    "emptyUpcoming": "New bookings from drivers appear here instantly.",
+    "emptyBody": "Nothing matches this filter yet."
+  },
+  "earnings": {
+    "title": "Earnings",
+    "subtitle": "Every rupee, every fee — fully transparent.",
+    "period_one": "{{count}} day",
+    "period_other": "{{count}} days",
+    "netLabel_one": "Net earnings · last {{count}} day",
+    "netLabel_other": "Net earnings · last {{count}} days",
+    "heroCaption_one": "From {{gross}} in sales ({{count}} transaction), after {{fees}} in platform fees.",
+    "heroCaption_other": "From {{gross}} in sales ({{count}} transactions), after {{fees}} in platform fees.",
+    "heroA11y": "Net earnings {{net}} over the last {{days}} days from {{gross}} in sales",
+    "kpi": {
+      "gross": "Gross sales",
+      "grossCaption_one": "{{count}} transaction",
+      "grossCaption_other": "{{count}} transactions",
+      "commission": "Platform commission",
+      "commissionCaption": "at {{rate}}",
+      "gst": "GST on commission",
+      "gstCaption": "{{rate}}% — invoiced to you",
+      "net": "Net earnings",
+      "netCaption": "you keep {{rate}} of sales",
+      "pending": "Pending payout",
+      "paidOut": "{{amount}} paid out",
+      "nextPayout": "Next payout",
+      "nextPayoutCaption": "weekly to your bank"
+    },
+    "chartTitle": "Sales vs commission",
+    "chartSubtitle_one": "Last {{count}} day · tap a bar for details",
+    "chartSubtitle_other": "Last {{count}} days · tap a bar for details",
+    "noSales": "No paid transactions in this period",
+    "legendGross": "Gross sales",
+    "legendCommission": "Commission",
+    "breakdownTitle": "How your payout is calculated",
+    "breakdownSubtitle": "For the selected period",
+    "howItWorks": "Drivers pay in the app. We deduct {{rate}} commission plus {{gst}}% GST on that commission — nothing else — and settle the rest to your bank weekly.",
+    "recentTitle": "Recent transactions",
+    "recentSubtitle": "Gross, fee and what you keep, per order",
+    "noLedger": "Transactions appear here as soon as drivers pay.",
+    "ledgerGross": "{{amount}} gross",
+    "ledgerFee": "{{amount}} fee",
+    "ledgerA11y": "{{description}}, {{date}}: {{gross}} gross, {{fee}} fee, you keep {{net}}",
+    "yourPlan": "Your plan",
+    "effectiveRate": "effective rate",
+    "negotiated": "Negotiated (plan {{rate}})",
+    "gstOnCommission": "+{{rate}}% GST on commission",
+    "upgradeTitle": "Upgrade to {{plan}} · {{rate}}",
+    "upgradeSaves": "At your pace (~{{monthly}}/month) {{plan}} would save you about {{amount}} every month, after its subscription.",
+    "upgradeBreakEven": "{{plan}} costs {{fee}}/month and pays for itself once you sell more than {{amount}} a month.",
+    "upgradeGeneric": "{{plan}} lowers your commission for higher volumes.",
+    "upgradeCta": "Talk to partner success",
+    "upgradeSubject": "Plan upgrade to {{plan}}",
+    "bestPlan": "You are on our lowest commission rate. 🎉",
+    "payoutsTitle": "Payouts",
+    "payoutsSubtitle": "Weekly bank settlements",
+    "noPayouts": "Your first payout is scheduled after your first paid order.",
+    "payoutsTotal_one": "{{count}} payout · {{paid}} paid",
+    "payoutsTotal_other": "{{count}} payouts · {{paid}} paid",
+    "payoutStatus": {
+      "SCHEDULED": "Scheduled",
+      "PAID": "Paid",
+      "FAILED": "Failed"
+    },
+    "payoutA11y": "Payout {{amount}} for {{period}}, {{status}}",
+    "paidOn": "Paid {{date}}",
+    "snapshotTitle": "Earnings · 30 days",
+    "snapshotCaption_one": "net, from {{count}} paid transaction",
+    "snapshotCaption_other": "net, from {{count}} paid transactions",
+    "snapshotA11y": "Earnings in the last 30 days: {{net}} net from {{gross}} gross. Next payout {{date}}",
+    "snapshotHint": "Opens Earnings",
+    "snapshotError": "Couldn't load earnings. Tap to retry.",
+    "viewAll": "View",
+    "commissionAt": "Fees ({{rate}})",
+    "heroTitle": "You keep {{rate}} of every sale"
   }
 }

@@ -9,6 +9,7 @@ import { AdminVendorDetailScreen, availableActions } from './AdminVendorDetailSc
 import { validateReason } from './components/ReasonSheet';
 
 const mockMutate = jest.fn();
+const mockCommission = jest.fn();
 const vendor: Vendor = {
   id: 'v-pending',
   name: 'ChargeKart',
@@ -21,6 +22,8 @@ const vendor: Vendor = {
   status: 'PENDING',
   stationCount: 0,
   rating: { average: 0, count: 0 },
+  categories: ['CHARGING_NETWORK', 'EV_SERVICE'],
+  commissionPlan: 'STARTER',
   createdAt: '2026-12-20T10:00:00Z',
   updatedAt: '2026-12-20T10:00:00Z',
 };
@@ -30,9 +33,16 @@ jest.mock('@/api/hooks/admin', () => ({
   useAdminVendors: () => ({ data: [vendor], isPending: false, isError: false, isRefetching: false, refetch: jest.fn() }),
   useSetVendorStatus: () => ({ mutate: mockMutate, isPending: false }),
 }));
+jest.mock('@/api/hooks', () => ({
+  useCommissionPlans: () => ({ data: undefined, isPending: true }),
+  useSetVendorCommission: () => ({ mutate: mockCommission, isPending: false }),
+}));
 
 describe('admin vendor moderation', () => {
-  beforeEach(() => mockMutate.mockReset());
+  beforeEach(() => {
+    mockMutate.mockReset();
+    mockCommission.mockReset();
+  });
 
   it('offers the right actions per status', () => {
     expect(availableActions('PENDING')).toEqual(['approve', 'reject']);
@@ -70,6 +80,26 @@ describe('admin vendor moderation', () => {
       { id: 'v-pending', status: 'REJECTED', reason: 'GSTIN does not match the registered legal name.' },
       expect.any(Object),
     );
+  });
+
+  it('shows categories and changes the negotiated commission after confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await renderWithProviders(<AdminVendorDetailScreen id="v-pending" />);
+    expect(screen.getByText('EV service & repair')).toBeTruthy();
+    expect(screen.getByText('current · Starter plan')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('admin-commission-override'), '60');
+    await fireEvent.press(screen.getByTestId('admin-commission-save'));
+    expect(screen.getByText('Must be between 0 and 50%.')).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('admin-commission-override'), '6.5');
+    expect(screen.getByText('On ₹10,000 the partner keeps ₹9,233 at 6.5%.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('admin-commission-save'));
+    const buttons = alert.mock.calls[0]![2]!;
+    await act(async () => {
+      buttons[1]!.onPress!();
+    });
+    expect(mockCommission).toHaveBeenCalledWith({ id: 'v-pending', plan: 'STARTER', rateOverridePct: 6.5 }, expect.any(Object));
+    alert.mockRestore();
   });
 
   it('handles unknown vendor ids', async () => {

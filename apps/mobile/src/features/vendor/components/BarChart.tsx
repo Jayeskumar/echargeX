@@ -12,6 +12,8 @@ export interface BarDatum {
   /** Long label for screen readers & the selection readout, e.g. "Monday 14 Dec". */
   longLabel?: string;
   value: number;
+  /** Optional sub-total drawn at the base of the bar in the secondary hue (e.g. commission within gross). */
+  stack?: number;
 }
 
 export interface BarChartProps {
@@ -24,6 +26,8 @@ export interface BarChartProps {
   /** Text shown when every value is zero. */
   emptyLabel?: string;
   testID?: string;
+  /** Series names for stacked bars; renders a legend and enriches the readout. */
+  legend?: { value: string; stack: string };
 }
 
 const AXIS_WIDTH = 44;
@@ -55,7 +59,7 @@ export function barPath(x: number, y: number, w: number, h: number, r = BAR_RADI
  * - Each bar has a full-height touch target (≥ 44 px wide when space allows) that selects it and
  *   announces "label: value"; a visible readout shows the selected value.
  */
-export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLabel, testID }: BarChartProps) {
+export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLabel, testID, legend }: BarChartProps) {
   const t = useTheme();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(Math.max(0, data.length - 1));
@@ -74,6 +78,8 @@ export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLab
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const current = data[sel];
+  const describe = (d: BarDatum) =>
+    legend && d.stack !== undefined ? `${legend.value} ${formatValue(d.value)}, ${legend.stack} ${formatValue(d.stack)}` : formatValue(d.value);
 
   return (
     <View testID={testID} style={{ gap: t.spacing.sm }}>
@@ -100,6 +106,7 @@ export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLab
               const h = (Math.max(0, d.value) / max) * plotH;
               const x = AXIS_WIDTH + band * i + (band - barW) / 2;
               const isSel = i === sel;
+              const sh = d.stack !== undefined ? (Math.min(Math.max(0, d.stack), Math.max(0, d.value)) / max) * plotH : 0;
               return (
                 <React.Fragment key={`${d.label}-${i}`}>
                   {h > 0 ? (
@@ -108,6 +115,14 @@ export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLab
                       d={barPath(x, TOP_PAD + plotH - h, barW, h)}
                       fill={t.colors.primary}
                       fillOpacity={isSel ? 1 : 0.45}
+                    />
+                  ) : null}
+                  {sh > 0 ? (
+                    <Path
+                      testID={`bar-stack-${i}`}
+                      d={`M${x},${TOP_PAD + plotH} L${x},${TOP_PAD + plotH - sh} L${x + barW},${TOP_PAD + plotH - sh} L${x + barW},${TOP_PAD + plotH} Z`}
+                      fill={t.colors.secondary}
+                      fillOpacity={isSel ? 1 : 0.55}
                     />
                   ) : null}
                   <SvgText
@@ -145,7 +160,7 @@ export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLab
               testID={`bar-hit-${i}`}
               accessibilityRole="button"
               accessibilityState={{ selected: i === sel }}
-              accessibilityLabel={`${d.longLabel ?? d.label}: ${formatValue(d.value)}`}
+              accessibilityLabel={`${d.longLabel ?? d.label}: ${describe(d)}`}
               onPress={() => {
                 if (i !== sel) haptics.selection();
                 setSelected(i);
@@ -162,9 +177,30 @@ export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLab
           </View>
         ) : null}
       </View>
+      {legend ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.lg }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {[
+            { key: 'value', label: legend.value, color: t.colors.primary },
+            { key: 'stack', label: legend.stack, color: t.colors.secondary },
+          ].map((l) => (
+            <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs }}>
+              <View style={{ width: 10, height: 10, borderRadius: t.radii.sm / 2, backgroundColor: l.color }} />
+              <Text variant="caption" color="textMuted">
+                {l.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {current ? (
         <Text variant="caption" color="textMuted" accessibilityLiveRegion="polite">
           {current.longLabel ?? current.label} · <Text variant="captionStrong">{formatValue(current.value)}</Text>
+          {legend && current.stack !== undefined ? (
+            <Text variant="caption" color="textMuted">
+              {` · ${legend.stack} `}
+              <Text variant="captionStrong">{formatValue(current.stack)}</Text>
+            </Text>
+          ) : null}
         </Text>
       ) : null}
     </View>

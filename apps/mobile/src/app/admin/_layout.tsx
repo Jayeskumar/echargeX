@@ -16,6 +16,7 @@ export default function AdminLayout() {
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index" options={{ title: t('console.title'), headerLargeTitle: false }} />
       <Stack.Screen name="vendor/[id]" options={{ title: t('detail.title') }} />
+      <Stack.Screen name="revenue" options={{ title: t('revenue.title') }} />
     </Stack>
   );
 }

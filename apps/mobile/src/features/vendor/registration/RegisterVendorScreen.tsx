@@ -11,7 +11,7 @@ import { haptics } from '@/services/haptics';
 import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 
-import { AccountStep, BusinessStep, ContactStep, ReviewStep } from './RegistrationSteps';
+import { AccountStep, BusinessStep, ContactStep, PlanStep, ReviewStep } from './RegistrationSteps';
 import {
   emptyRegistration,
   REGISTRATION_STEPS,
@@ -20,6 +20,7 @@ import {
   type BusinessValues,
   type ContactValues,
   mapRegistrationFieldErrors,
+  type PlanValues,
   type RegistrationData,
   type StepErrors,
 } from './schemas';
@@ -33,7 +34,7 @@ export function RegisterVendorScreen() {
   const [stepErrors, setStepErrors] = useState<StepErrors>({});
   const [submitError, setSubmitError] = useState<string>();
   const [completed, setCompleted] = useState(false);
-  const getterRef = useRef<(() => BusinessValues | ContactValues | AccountValues) | null>(null);
+  const getterRef = useRef<(() => BusinessValues | ContactValues | AccountValues | PlanValues) | null>(null);
 
   const stepTitles = useMemo(() => REGISTRATION_STEPS.map((s) => tr(`register.steps.${s}`)), [tr]);
   const isVendor = user?.role === 'VENDOR_ADMIN';
@@ -44,7 +45,7 @@ export function RegisterVendorScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const bindGetter = useCallback((g: (() => BusinessValues | ContactValues | AccountValues) | null) => {
+  const bindGetter = useCallback((g: (() => BusinessValues | ContactValues | AccountValues | PlanValues) | null) => {
     getterRef.current = g;
   }, []);
 
@@ -53,7 +54,7 @@ export function RegisterVendorScreen() {
     const values = getterRef.current?.();
     if (!values) return;
     const key = REGISTRATION_STEPS[step];
-    if (key === 'business' || key === 'contact' || key === 'account') {
+    if (key === 'business' || key === 'contact' || key === 'account' || key === 'plan') {
       setData((d) => ({ ...d, [key]: values }));
     }
   }, [step]);
@@ -71,7 +72,7 @@ export function RegisterVendorScreen() {
     ]);
   });
 
-  const completeStep = (key: 'business' | 'contact' | 'account', values: BusinessValues | ContactValues | AccountValues) => {
+  const completeStep = (key: 'business' | 'contact' | 'account' | 'plan', values: BusinessValues | ContactValues | AccountValues | PlanValues) => {
     analytics.track('vendor_registration_step_completed', { step: key, index: step + 1 });
     setData((d) => {
       const next = { ...d, [key]: values } as RegistrationData;
@@ -85,7 +86,11 @@ export function RegisterVendorScreen() {
 
   const submit = () => {
     setSubmitError(undefined);
-    analytics.track('vendor_registration_submitted', { country: data.business.country });
+    analytics.track('vendor_registration_submitted', {
+      country: data.business.country,
+      plan: data.plan.commissionPlan,
+      categories: data.business.categories.join(','),
+    });
     register.mutate(toRegisterVendorRequest(data), {
       onSuccess: () => {
         haptics.success();
@@ -185,13 +190,25 @@ export function RegisterVendorScreen() {
           }}
           onNext={(v) => completeStep('account', v)}
         />
+      ) : step === 3 ? (
+        <PlanStep
+          {...common}
+          key="plan"
+          index={3}
+          initial={data.plan}
+          onBack={(v) => {
+            setData((d) => ({ ...d, plan: v }));
+            setStep(2);
+          }}
+          onNext={(v) => completeStep('plan', v)}
+        />
       ) : (
         <ReviewStep
           key="review"
-          index={3}
+          index={4}
           stepTitles={stepTitles}
           data={data}
-          onBack={() => setStep(2)}
+          onBack={() => setStep(3)}
           onEditStep={setStep}
           onSubmit={submit}
           submitting={register.isPending}

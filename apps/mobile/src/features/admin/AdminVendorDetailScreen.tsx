@@ -18,6 +18,7 @@ import { useTheme } from '@/theme';
 import { GSTIN_REGEX } from '@/features/vendor/validation';
 
 import { formatDay } from './components/AdminVendorRow';
+import { CategoryBadges, CommissionCard } from './components/CommissionCard';
 import { ReasonSheet } from './components/ReasonSheet';
 
 export type AdminAction = 'approve' | 'reject' | 'suspend' | 'reinstate';
@@ -121,6 +122,7 @@ function VendorDetail({ vendor, refreshing, onRefresh }: { vendor: Vendor; refre
               <VendorStatusBadge status={vendor.status} />
             </View>
           </View>
+          <CategoryBadges vendor={vendor} />
           {vendor.statusReason ? <Banner tone={vendor.status === 'APPROVED' ? 'info' : 'danger'} icon="information-outline" title={tr('detail.reason')} message={vendor.statusReason} /> : null}
           {!gstinOk ? <Banner tone="warning" icon="alert-outline" message={tr('detail.gstinInvalid')} /> : null}
 
@@ -147,8 +149,11 @@ function VendorDetail({ vendor, refreshing, onRefresh }: { vendor: Vendor; refre
           <Card>
             <SectionHeader title={tr('detail.network')} style={{ marginBottom: t.spacing.sm }} />
             <SummaryRow label={tr('detail.stations')} value={String(vendor.stationCount)} />
+            <SummaryRow label={tr('detail.services')} value={String(vendor.serviceCount ?? 0)} />
             <SummaryRow label={tr('detail.rating')} value={vendor.rating.count > 0 ? `${formatRating(vendor.rating.average)} (${vendor.rating.count})` : '—'} />
           </Card>
+
+          <CommissionCard vendor={vendor} />
 
           <View style={{ gap: t.spacing.sm }}>
             <SectionHeader title={tr('detail.moderation')} subtitle={tr(`detail.hint.${vendor.status}`)} />

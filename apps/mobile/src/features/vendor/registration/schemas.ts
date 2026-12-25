@@ -1,4 +1,4 @@
-import { TERMS_VERSION, type RegisterVendorRequest } from '@echargex/shared';
+import { COMMISSION_PLAN_IDS, PARTNER_CATEGORIES, TERMS_VERSION, type CommissionPlanId, type RegisterVendorRequest } from '@echargex/shared';
 import { z } from 'zod';
 
 import { DEFAULT_BRAND_COLOR } from '../constants';
@@ -33,6 +33,8 @@ export const businessSchema = z
     taxId: z.string().trim().min(1, vmsg('required')),
     website: z.string().trim().max(200, vmsg('tooLong', { max: 200 })).refine(isValidWebsite, vmsg('website')),
     brandColor: z.string().regex(HEX_COLOR_REGEX, vmsg('color')),
+    /** Super app: what the brand offers (at least one). */
+    categories: z.array(z.enum(PARTNER_CATEGORIES)).min(1, vmsg('categories')),
   })
   .superRefine((v, ctx) => {
     if (v.taxId && !isValidTaxId(v.taxId, v.country)) {
@@ -81,7 +83,13 @@ export const accountSchema = z
 export type AccountValues = z.infer<typeof accountSchema>;
 
 // ---------------------------------------------------------------------------
-// Step 4 — Review & terms
+// Step 4 — Commission plan
+// ---------------------------------------------------------------------------
+export const planSchema = z.object({ commissionPlan: z.enum(COMMISSION_PLAN_IDS) });
+export type PlanValues = z.infer<typeof planSchema>;
+
+// ---------------------------------------------------------------------------
+// Step 5 — Review & terms
 // ---------------------------------------------------------------------------
 export const reviewSchema = z.object({
   acceptTerms: z.boolean().refine((v) => v === true, vmsg('acceptTerms')),
@@ -92,16 +100,20 @@ export interface RegistrationData {
   business: BusinessValues;
   contact: ContactValues;
   account: AccountValues;
+  plan: PlanValues;
 }
 
-export const REGISTRATION_STEPS = ['business', 'contact', 'account', 'review'] as const;
+export const REGISTRATION_STEPS = ['business', 'contact', 'account', 'plan', 'review'] as const;
 export type RegistrationStep = (typeof REGISTRATION_STEPS)[number];
+
+export const DEFAULT_PLAN: CommissionPlanId = 'STARTER';
 
 export function emptyRegistration(prefill: { name?: string; phone?: string } = {}): RegistrationData {
   return {
-    business: { name: '', legalName: '', country: 'IN', taxId: '', website: '', brandColor: DEFAULT_BRAND_COLOR },
+    business: { name: '', legalName: '', country: 'IN', taxId: '', website: '', brandColor: DEFAULT_BRAND_COLOR, categories: [] },
     contact: { supportEmail: '', supportPhone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'IN' },
     account: { name: prefill.name ?? '', email: '', phone: prefill.phone ?? '', password: '', confirmPassword: '' },
+    plan: { commissionPlan: DEFAULT_PLAN },
   };
 }
 
@@ -109,7 +121,7 @@ const optional = (v: string): string | undefined => (v.trim() ? v.trim() : undef
 
 /** Maps validated wizard data to the API contract. */
 export function toRegisterVendorRequest(data: RegistrationData): RegisterVendorRequest {
-  const { business, contact, account } = data;
+  const { business, contact, account, plan } = data;
   return {
     admin: {
       name: account.name.trim(),
@@ -133,7 +145,9 @@ export function toRegisterVendorRequest(data: RegistrationData): RegisterVendorR
         postalCode: contact.postalCode.trim().toUpperCase(),
         country: business.country,
       },
+      categories: PARTNER_CATEGORIES.filter((c) => business.categories.includes(c)),
     },
+    commissionPlan: plan.commissionPlan,
     acceptedTermsVersion: TERMS_VERSION,
   };
 }
@@ -155,6 +169,7 @@ export function mapRegistrationFieldErrors(errors: { field: string; message: str
     if (f.startsWith('admin.')) put('account', f.slice('admin.'.length), message);
     else if (f.startsWith('company.address.')) put('contact', f.slice('company.address.'.length), message);
     else if (f === 'company.supportEmail' || f === 'company.supportPhone') put('contact', f.slice('company.'.length), message);
+    else if (f.startsWith('company.categories')) put('business', 'categories', message);
     else if (f.startsWith('company.')) put('business', f.slice('company.'.length), message);
     else unmapped.push(message);
   }

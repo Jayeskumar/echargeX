@@ -28,6 +28,8 @@ export default function VendorLayout() {
         <Stack.Screen name="station/[id]/edit" options={{ title: t('form.editTitle') }} />
         <Stack.Screen name="api-keys" options={{ title: t('apiKeys.title') }} />
         <Stack.Screen name="business-profile" options={{ title: t('businessProfile.title') }} />
+        <Stack.Screen name="service/new" options={{ title: t('services.newTitle') }} />
+        <Stack.Screen name="service/[id]" options={{ title: t('services.editTitle') }} />
       </Stack.Protected>
     </Stack>
   );

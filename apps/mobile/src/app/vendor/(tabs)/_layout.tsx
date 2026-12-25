@@ -4,9 +4,11 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, type ColorValue } from 'react-native';
 
+import { useVendorBookings } from '@/api/hooks';
 import { useMyVendor, useVendorDashboard } from '@/api/hooks/vendor';
 import { Button, ErrorState, Icon, LoadingState } from '@/components/ui';
 import { useVendorSignOut } from '@/features/vendor/account/useVendorSignOut';
+import { partnerCapabilities } from '@/features/vendor/commerce/money';
 import { useTheme } from '@/theme';
 
 function tabIcon(name: string) {
@@ -27,7 +29,9 @@ export default function VendorTabsLayout() {
   const vendor = useMyVendor();
   const status = vendor.data?.status;
   const allowed = status === 'APPROVED' || status === 'PENDING';
-  const dashboard = useVendorDashboard({ enabled: allowed });
+  const caps = partnerCapabilities(vendor.data);
+  const dashboard = useVendorDashboard({ enabled: allowed && caps.hasStations });
+  const confirmed = useVendorBookings('CONFIRMED');
   const signOut = useVendorSignOut();
 
   if (vendor.isPending) return <LoadingState message={tr('loading')} />;
@@ -41,7 +45,9 @@ export default function VendorTabsLayout() {
   }
   if (!allowed) return <Redirect href="/vendor/pending" />;
 
-  const openIssues = dashboard.data?.openIssues ?? 0;
+  const openIssues = caps.hasStations ? (dashboard.data?.openIssues ?? 0) : 0;
+  const newBookings = caps.hasServices ? (confirmed.data?.length ?? 0) : 0;
+  const inboxCount = openIssues + newBookings;
   return (
     <Tabs
       screenOptions={{
@@ -64,17 +70,36 @@ export default function VendorTabsLayout() {
       <Tabs.Screen
         name="stations"
         options={{
+          // Only charging networks manage stations (the route stays reachable for deep links).
+          href: caps.hasStations ? undefined : null,
           title: tr('tabs.stations'),
           tabBarAccessibilityLabel: tr('tabs.stations'),
           tabBarIcon: tabIcon('ev-station'),
         }}
       />
       <Tabs.Screen
+        name="services"
+        options={{
+          href: caps.hasServices ? undefined : null,
+          title: tr('tabs.services'),
+          tabBarAccessibilityLabel: tr('tabs.services'),
+          tabBarIcon: tabIcon('toolbox-outline'),
+        }}
+      />
+      <Tabs.Screen
+        name="earnings"
+        options={{
+          title: tr('tabs.earnings'),
+          tabBarAccessibilityLabel: tr('tabs.earnings'),
+          tabBarIcon: tabIcon('wallet-outline'),
+        }}
+      />
+      <Tabs.Screen
         name="inbox"
         options={{
           title: tr('tabs.inbox'),
-          tabBarAccessibilityLabel: openIssues > 0 ? tr('tabs.inboxA11y', { count: openIssues }) : tr('tabs.inbox'),
-          tabBarBadge: openIssues > 0 ? (openIssues > 99 ? '99+' : openIssues) : undefined,
+          tabBarAccessibilityLabel: inboxCount > 0 ? tr('tabs.inboxPendingA11y', { count: inboxCount }) : tr('tabs.inbox'),
+          tabBarBadge: inboxCount > 0 ? (inboxCount > 99 ? '99+' : inboxCount) : undefined,
           tabBarBadgeStyle: { backgroundColor: t.colors.danger },
           tabBarIcon: tabIcon('message-alert-outline'),
         }}

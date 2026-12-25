@@ -1,8 +1,9 @@
-import type { Vendor } from '@echargex/shared';
+import { PARTNER_CATEGORIES, type Vendor } from '@echargex/shared';
 import { z } from 'zod';
 
 import type { VendorProfileUpdate } from '@/api/types';
 
+import { partnerCategories } from '../commerce/money';
 import {
   HEX_COLOR_REGEX,
   isValidEmail,
@@ -33,6 +34,7 @@ export const businessProfileSchema = z
     state: text(2, 60),
     postalCode: z.string().trim().min(1, vmsg('required')),
     country: z.string().regex(/^[A-Z]{2}$/, vmsg('country')),
+    categories: z.array(z.enum(PARTNER_CATEGORIES)).min(1, vmsg('categories')),
   })
   .superRefine((v, ctx) => {
     if (v.taxId && !isValidTaxId(v.taxId, v.country)) {
@@ -60,6 +62,7 @@ export function profileFromVendor(v: Vendor): BusinessProfileValues {
     state: v.address.state,
     postalCode: v.address.postalCode,
     country: v.address.country,
+    categories: partnerCategories(v),
   };
 }
 
@@ -80,5 +83,6 @@ export function toVendorProfileUpdate(v: BusinessProfileValues): VendorProfileUp
       postalCode: v.postalCode.trim().toUpperCase(),
       country: v.country,
     },
+    categories: PARTNER_CATEGORIES.filter((c) => v.categories.includes(c)),
   };
 }

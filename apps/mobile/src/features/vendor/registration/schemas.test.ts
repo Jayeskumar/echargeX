@@ -19,6 +19,7 @@ const validBusiness = {
   taxId: '29ABCDE1234F1Z5',
   website: 'voltaro.in',
   brandColor: '#00A366',
+  categories: ['CHARGING_NETWORK', 'EV_SERVICE'] as ('CHARGING_NETWORK' | 'EV_SERVICE')[],
 };
 
 const issuesFor = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
@@ -133,6 +134,7 @@ describe('toRegisterVendorRequest', () => {
         country: 'IN',
       },
       account: { name: ' Asha Rao ', email: 'Asha@Voltaro.in', phone: '', password: 'Charge2026', confirmPassword: 'Charge2026' },
+      plan: { commissionPlan: 'GROWTH' },
     };
     expect(toRegisterVendorRequest(data)).toEqual({
       admin: { name: 'Asha Rao', email: 'asha@voltaro.in', password: 'Charge2026', phone: undefined },
@@ -145,7 +147,9 @@ describe('toRegisterVendorRequest', () => {
         supportPhone: '+91 80 4000 1234',
         brandColor: '#00A366',
         address: { line1: '12 MG Road', line2: undefined, city: 'Bengaluru', state: 'Karnataka', postalCode: '560001', country: 'IN' },
+        categories: ['CHARGING_NETWORK', 'EV_SERVICE'],
       },
+      commissionPlan: 'GROWTH',
       acceptedTermsVersion: TERMS_VERSION,
     });
   });
@@ -154,6 +158,15 @@ describe('toRegisterVendorRequest', () => {
     const d = emptyRegistration({ name: 'Ravi' });
     expect(d.business.country).toBe('IN');
     expect(d.account.name).toBe('Ravi');
+    expect(d.business.categories).toEqual([]);
+    expect(d.plan.commissionPlan).toBe('STARTER');
+  });
+
+  it('requires at least one category and keeps the canonical order', () => {
+    expect(issuesFor(businessSchema.safeParse({ ...validBusiness, categories: [] }))).toEqual(['categories']);
+    const d = emptyRegistration();
+    const req = toRegisterVendorRequest({ ...d, business: { ...validBusiness, categories: ['EV_SERVICE', 'CHARGING_NETWORK'] } });
+    expect(req.company.categories).toEqual(['CHARGING_NETWORK', 'EV_SERVICE']);
   });
 });
 

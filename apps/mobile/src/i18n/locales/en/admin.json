@@ -83,7 +83,8 @@
       "reject": "{{name}} rejected.",
       "suspend": "{{name}} suspended.",
       "reinstate": "{{name}} reinstated."
-    }
+    },
+    "services": "Services"
   },
   "reason": {
     "label": "Reason",
@@ -98,5 +99,70 @@
       "kycExpired": "KYC documents have expired. Please upload current documents.",
       "complaints": "Repeated driver complaints about inaccurate live status."
     }
+  },
+  "commission": {
+    "title": "Commission",
+    "subtitle": "Plan and negotiated rate applied to every paid transaction.",
+    "currentPlan": "current · {{plan}} plan",
+    "currentNegotiated": "negotiated · {{plan}} plan is {{rate}}",
+    "plan": "Plan",
+    "override": "Negotiated rate (optional)",
+    "overrideHelper": "Leave empty to use the plan rate ({{rate}}). 0–{{max}}%.",
+    "preview": "On {{sales}} the partner keeps {{keep}} at {{rate}}.",
+    "previewPlatform": "Platform earns {{commission}} + {{gst}} GST.",
+    "reset": "Reset",
+    "save": "Update commission",
+    "confirm": "Update",
+    "confirmTitle": "Change commission for {{name}}?",
+    "confirmBody": "New terms: {{plan}} plan at {{rate}} (was {{from}}). Applies to new transactions only.",
+    "saved": "{{name}} now pays {{rate}}",
+    "errors": {
+      "number": "Enter a number, e.g. 6.5.",
+      "decimals": "Use at most 2 decimals.",
+      "range": "Must be between 0 and {{max}}%."
+    }
+  },
+  "revenue": {
+    "title": "Revenue",
+    "subtitle": "Platform GMV, commission and partner payouts.",
+    "loading": "Loading revenue",
+    "period_one": "{{count}} day",
+    "period_other": "{{count}} days",
+    "heroLabel_one": "Platform revenue · last {{count}} day",
+    "heroLabel_other": "Platform revenue · last {{count}} days",
+    "heroCaption": "{{commission}} commission + {{subs}} subscriptions",
+    "heroA11y": "Platform revenue {{total}} on {{gmv}} GMV over the last {{days}} days",
+    "kpi": {
+      "gmv": "GMV",
+      "gmvCaption": "paid by drivers in-app",
+      "commission": "Commission revenue",
+      "gstCaption": "+{{amount}} GST collected",
+      "subscriptions": "Subscriptions",
+      "takeRate": "Take rate",
+      "takeRateCaption": "commission ÷ GMV",
+      "payoutsDue": "Payouts due",
+      "payoutsDueCaption": "owed to partners",
+      "transactions": "Transactions"
+    },
+    "chartTitle": "GMV vs commission",
+    "chartSubtitle_one": "Last {{count}} day",
+    "chartSubtitle_other": "Last {{count}} days",
+    "noData": "No transactions in this period",
+    "legendGmv": "GMV",
+    "legendCommission": "Commission",
+    "categoriesTitle": "Partners by category",
+    "categoriesSubtitle": "A partner can offer several categories",
+    "categoryA11y": "{{label}}: {{count}} partners, {{share}} percent",
+    "topTitle": "Top partners",
+    "topSubtitle": "By GMV in this period",
+    "noPartners": "No partner sales yet.",
+    "topA11y": "Rank {{rank}}, {{name}}, {{category}}, GMV {{gmv}}, commission {{commission}}",
+    "commissionShort": "{{amount}} commission",
+    "teaserLabel": "Revenue · 30 days",
+    "teaserCaption": "on {{gmv}} GMV · {{take}} take rate",
+    "teaserA11y": "Revenue last 30 days {{total}} on {{gmv}} GMV, take rate {{take}}",
+    "teaserHint": "Opens the revenue dashboard",
+    "teaserError": "Couldn't load revenue",
+    "heroTitle": "{{take}} take rate on in-app payments"
   }
 }

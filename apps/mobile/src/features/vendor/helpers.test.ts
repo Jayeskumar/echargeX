@@ -6,6 +6,7 @@ import { vendorAccess } from './useVendorAccess';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}), Stack: { Screen: () => null } }));
 jest.mock('@/api/hooks/vendor', () => ({}));
+jest.mock('@/api/hooks', () => ({}));
 
 const station = (id: string, name: string, city: string, isPublished: boolean) =>
   ({ id, name, isPublished, address: { line1: 'Main Rd', city, state: 'KA', postalCode: '560001', country: 'IN' } }) as unknown as Station;

@@ -6,18 +6,22 @@ import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/api/errors';
-import { useReplyToReview, useUpdateIssue, useVendorIssues, useVendorReviews, useVendorStations } from '@/api/hooks/vendor';
-import { EmptyState, ErrorState, SegmentedControl, SkeletonListItem, Text } from '@/components/ui';
+import { useVendorBookings } from '@/api/hooks';
+import { useMyVendor, useReplyToReview, useUpdateIssue, useVendorIssues, useVendorReviews, useVendorStations } from '@/api/hooks/vendor';
+import { EmptyState, ErrorState, SegmentedTabs, SkeletonListItem, Text } from '@/components/ui';
 import { haptics } from '@/services/haptics';
 import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 
+import { BookingsList } from '../bookings/BookingsList';
+import { partnerCapabilities } from '../commerce/money';
 import { ChoiceChips } from '../components/FormBits';
+import { useVendorAccess } from '../useVendorAccess';
 import { IssueRow } from '../components/IssueRow';
 import { ReviewCard } from '../components/ReviewCard';
 import { buildStationLookup } from '../format';
 
-type Tab = 'issues' | 'reviews';
+type Tab = 'bookings' | 'issues' | 'reviews';
 type IssueFilter = 'ACTIVE' | IssueStatus | 'ALL';
 type ReviewFilter = 'ALL' | 'UNREPLIED' | 'LOW';
 
@@ -45,17 +49,25 @@ export function VendorInboxScreen() {
   const insets = useSafeAreaInsets();
   const { t: tr } = useTranslation('vendor');
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>(params.tab === 'reviews' ? 'reviews' : 'issues');
+  const vendor = useMyVendor();
+  const access = useVendorAccess();
+  const caps = partnerCapabilities(vendor.data);
+  const tabs: Tab[] = [...(caps.hasServices ? (['bookings'] as const) : []), ...(caps.hasStations ? (['issues', 'reviews'] as const) : [])];
+  const isTab = (v: string | undefined): v is Tab => v === 'bookings' || v === 'issues' || v === 'reviews';
+  const [chosen, setTab] = useState<Tab | undefined>(isTab(params.tab) ? params.tab : undefined);
   // Follow deep-link changes (e.g. dashboard "See all" while the tab is mounted).
   const [lastParamTab, setLastParamTab] = useState(params.tab);
   if (lastParamTab !== params.tab) {
     setLastParamTab(params.tab);
-    if (params.tab === 'reviews' || params.tab === 'issues') setTab(params.tab);
+    if (isTab(params.tab)) setTab(params.tab);
   }
+  const tab: Tab = chosen && tabs.includes(chosen) ? chosen : (tabs[0] ?? 'issues');
 
   const issues = useVendorIssues();
   const reviews = useVendorReviews();
-  const stations = useVendorStations();
+  const stations = useVendorStations({ enabled: caps.hasStations });
+  const upcoming = useVendorBookings('CONFIRMED');
+  const upcomingCount = upcoming.data?.length ?? 0;
   const lookup = useMemo(() => buildStationLookup(stations.data), [stations.data]);
   const activeCount = issues.data?.filter((i) => i.status !== 'RESOLVED').length ?? 0;
   const unrepliedCount = reviews.data?.filter((r) => !r.vendorReply).length ?? 0;
@@ -66,16 +78,30 @@ export function VendorInboxScreen() {
         <Text variant="h1" accessibilityRole="header">
           {tr('inbox.title')}
         </Text>
-        <SegmentedControl<Tab>
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'issues', label: activeCount > 0 ? `${tr('inbox.issues')} · ${activeCount}` : tr('inbox.issues'), icon: 'alert-circle-outline' },
-            { value: 'reviews', label: unrepliedCount > 0 ? `${tr('inbox.reviews')} · ${unrepliedCount}` : tr('inbox.reviews'), icon: 'star-outline' },
-          ]}
-        />
+        {tabs.length > 1 ? (
+          <SegmentedTabs<Tab>
+            testID="inbox-tabs"
+            value={tab}
+            onChange={setTab}
+            options={[
+              ...(caps.hasServices ? [{ value: 'bookings' as const, label: tr('inbox.bookings'), icon: 'calendar-check-outline', count: upcomingCount || undefined }] : []),
+              ...(caps.hasStations
+                ? [
+                    { value: 'issues' as const, label: tr('inbox.issues'), icon: 'alert-circle-outline', count: activeCount || undefined },
+                    { value: 'reviews' as const, label: tr('inbox.reviews'), icon: 'star-outline', count: unrepliedCount || undefined },
+                  ]
+                : []),
+            ]}
+          />
+        ) : null}
       </View>
-      {tab === 'issues' ? <IssuesList query={issues} lookup={lookup} /> : <ReviewsList query={reviews} lookup={lookup} />}
+      {tab === 'bookings' ? (
+        <BookingsList readOnly={!access.canEdit} />
+      ) : tab === 'issues' ? (
+        <IssuesList query={issues} lookup={lookup} />
+      ) : (
+        <ReviewsList query={reviews} lookup={lookup} />
+      )}
     </View>
   );
 }

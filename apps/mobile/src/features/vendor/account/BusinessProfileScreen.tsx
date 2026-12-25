@@ -13,6 +13,7 @@ import { haptics } from '@/services/haptics';
 import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 
+import { CategoryGrid } from '../commerce/components/CategoryGrid';
 import { BrandColorPicker } from '../components/BrandColorPicker';
 import { FormSection, SummaryRow } from '../components/FormBits';
 import { countryOption } from '../constants';
@@ -92,6 +93,15 @@ function BusinessProfileForm({ vendor }: { vendor: Vendor }) {
         ) : vendor.status === 'SUSPENDED' ? (
           <Banner tone="danger" icon="lock-outline" message={tr('businessProfile.suspendedNote')} />
         ) : null}
+        <FormSection title={tr('businessProfile.offerTitle')} subtitle={tr('businessProfile.offerSubtitle')} icon="storefront-outline">
+          <Controller
+            control={control}
+            name="categories"
+            render={({ field: { value, onChange }, fieldState }) => (
+              <CategoryGrid testID="profile-categories" value={value} onChange={onChange} error={fieldState.error?.message} />
+            )}
+          />
+        </FormSection>
         <FormSection title={tr('register.steps.business')} icon="store-outline">
           <FormTextField control={control} name="name" label={tr('fields.brandName')} required />
           <FormTextField control={control} name="legalName" label={tr('fields.legalName')} required />
