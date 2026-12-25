@@ -86,7 +86,7 @@ export default function OnboardingScreen() {
       } else if (path === 'sign_in') {
         router.replace('/sign-in');
       } else {
-        router.replace('/explore');
+        router.replace('/home');
         // Location primer: the user has just read why location is used; now show the OS dialog.
         useLocationStore
           .getState()

@@ -146,7 +146,7 @@ export default function SignInScreen() {
           <Button
             title={tr('signIn.guest')}
             variant="ghost"
-            onPress={() => router.replace('/explore')}
+            onPress={() => router.replace('/home')}
             disabled={busy}
             fullWidth
             accessibilityHint={tr('signIn.guestHint')}

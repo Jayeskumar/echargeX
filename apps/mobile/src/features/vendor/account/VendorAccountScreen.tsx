@@ -69,7 +69,7 @@ export function VendorAccountScreen() {
 
         <ListSection title={tr('account.app')}>
           <ListItem icon="cog-outline" title={tr('account.settings')} subtitle={tr('account.settingsSub')} onPress={() => router.push('/account/settings')} />
-          <ListItem icon="car-electric-outline" title={tr('account.switchToDriver')} subtitle={tr('account.switchToDriverSub')} onPress={() => router.push('/explore')} />
+          <ListItem icon="car-electric-outline" title={tr('account.switchToDriver')} subtitle={tr('account.switchToDriverSub')} onPress={() => router.push('/home')} />
           <ListItem icon="lifebuoy" title={tr('account.support')} subtitle={env.supportEmail} onPress={() => contactSupport(tr('account.supportSubject', { name: v?.name ?? '' }))} />
         </ListSection>
 

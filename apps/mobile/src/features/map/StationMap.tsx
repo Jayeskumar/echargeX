@@ -11,13 +11,13 @@ import {
   type ViewPadding,
   type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native';
-import React, { memo, useCallback, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
+import React, { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { StyleSheet, type NativeSyntheticEvent } from 'react-native';
 
 import { env } from '@/config/env';
 import { analytics } from '@/services/analytics';
 import { logger } from '@/services/logger';
-import { useTheme } from '@/theme';
+import { resolveMapStyleUrl, useTheme } from '@/theme';
 
 import { stationsSignature, stationsToFeatureCollection } from './stationFeatures';
 
@@ -134,15 +134,26 @@ export const StationMap = memo(function StationMap({
     [onRegionDidChange],
   );
 
+  // Dark basemap in dark mode; if that style can't load, fall back to the (verified) light style once.
+  const [darkStyleFailed, setDarkStyleFailed] = useState(false);
+  const darkStyleUrl = resolveMapStyleUrl('dark', env.mapStyleUrl, env.mapStyleUrlDark);
+  const usingDarkStyle = t.isDark && !darkStyleFailed && darkStyleUrl !== env.mapStyleUrl;
+  const mapStyle = usingDarkStyle ? darkStyleUrl : env.mapStyleUrl;
+
   const handleLoadError = useCallback(() => {
+    if (usingDarkStyle) {
+      logger.warn('map', 'Dark map style failed to load; falling back to the light style', { url: darkStyleUrl });
+      setDarkStyleFailed(true);
+      return;
+    }
     logger.warn('map', 'Map style failed to load');
     onMapLoadError?.();
-  }, [onMapLoadError]);
+  }, [onMapLoadError, usingDarkStyle, darkStyleUrl]);
 
   return (
     <Map
       style={StyleSheet.absoluteFill}
-      mapStyle={t.isDark ? env.mapStyleUrlDark : env.mapStyleUrl}
+      mapStyle={mapStyle}
       logo={false}
       attribution
       attributionPosition={{ bottom: attributionBottom, left: t.spacing.sm }}

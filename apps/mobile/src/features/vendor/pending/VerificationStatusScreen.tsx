@@ -233,7 +233,7 @@ function VerificationStatusContent({ vendor, refreshing, onRefresh }: { vendor: 
             leftIcon="email-outline"
             onPress={() => contactSupport(tr('pending.supportSubject', { name: vendor.name, id: vendor.id }))}
           />
-          <Button title={tr('account.switchToDriver')} variant="ghost" leftIcon="car-electric-outline" onPress={() => router.push('/explore')} />
+          <Button title={tr('account.switchToDriver')} variant="ghost" leftIcon="car-electric-outline" onPress={() => router.push('/home')} />
           <Button title={tr('account.signOut')} variant="ghost" leftIcon="logout" onPress={signOut} />
         </View>
       </View>

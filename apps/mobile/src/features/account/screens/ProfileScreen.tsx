@@ -193,6 +193,8 @@ export default function ProfileScreen() {
               <ConnectorBadges types={primary.connectorTypes} />
             </View>
           ) : null}
+          <ListItem icon="wallet-outline" title={tr('profile.items.wallet')} onPress={() => router.push('/wallet')} testID="profile-wallet" />
+          <ListItem icon="heart-outline" title={tr('profile.items.saved')} onPress={() => router.push('/favorites')} testID="profile-saved" />
           <ListItem icon="account-edit-outline" title={tr('profile.items.editProfile')} onPress={() => router.push('/account/edit-profile')} />
         </ListSection>
 

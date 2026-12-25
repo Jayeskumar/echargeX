@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isApiError } from '@/api/errors';
-import { useStation, useStationReviews, useVendor } from '@/api/hooks';
+import { useActiveSession, useStation, useStationReviews, useVendor } from '@/api/hooks';
 import {
   Badge,
   Button,
@@ -172,6 +172,19 @@ function StationBody({
   const updatedAt = latestStatusAt(station.connectors);
   const verifiedOperator = vendor?.status === 'APPROVED' || station.isVerified;
   const access = ACCESS_TYPE_META[station.accessType];
+  const active = useActiveSession().data;
+  const liveHere = active?.stationId === station.id ? active : null;
+  const freeCount = station.connectors.filter((c) => c.status === 'AVAILABLE').length;
+
+  const goCharge = () => {
+    if (liveHere) {
+      router.push({ pathname: '/charge/session/[id]', params: { id: liveHere.id } });
+      return;
+    }
+    if (!requireAuth(tr('auth.charge'))) return;
+    analytics.track('charge_here_tapped', { station_id: station.id, available_count: freeCount });
+    router.push({ pathname: '/charge/[stationId]', params: { stationId: station.id } });
+  };
 
   const goReviews = () => {
     analytics.track('reviews_list_opened', { station_id: station.id, review_count: station.rating.count });
@@ -247,9 +260,18 @@ function StationBody({
       {/* ---- Primary actions ---- */}
       <View style={{ ...section, gap: t.spacing.md }}>
         <Button
+          testID="details-charge"
+          title={liveHere ? tr('details.viewLiveSession') : freeCount > 0 ? tr('details.chargeHereFree', { count: freeCount }) : tr('details.chargeHere')}
+          leftIcon={liveHere ? 'lightning-bolt-circle' : 'ev-station'}
+          size="lg"
+          accessibilityHint={tr('details.chargeHereHint')}
+          onPress={goCharge}
+        />
+        <Button
           testID="details-navigate"
           title={tr('details.navigate')}
           leftIcon="navigation-variant"
+          variant="tonal"
           size="lg"
           accessibilityHint={tr('details.navigateHint')}
           onPress={() => openDirections(station.location, station.name, station.id)}

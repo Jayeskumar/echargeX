@@ -66,7 +66,7 @@ describe('OnboardingScreen', () => {
     await goToLastSlide();
     await fireEvent.press(screen.getByTestId('onboarding-driver'));
     expect(usePreferencesStore.getState().onboardingCompleted).toBe(true);
-    expect(router.replace).toHaveBeenCalledWith('/explore');
+    expect(router.replace).toHaveBeenCalledWith('/home');
     expect(mockRequestAndLocate).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith('onboarding_completed', expect.objectContaining({ path: 'driver' }));
   });

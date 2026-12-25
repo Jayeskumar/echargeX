@@ -1,6 +1,7 @@
 import {
   AMENITIES,
   AMENITY_META,
+  categoriesOf,
   CONNECTOR_META,
   CONNECTOR_TYPES,
   POWER_BANDS,
@@ -46,7 +47,14 @@ export default function FiltersScreen() {
   const count = useStationSearch(countQuery);
 
   const vendors = useVendors();
-  const operatorList = useMemo(() => (vendors.data ?? []).filter((v) => v.status === 'APPROVED').sort((a, b) => a.name.localeCompare(b.name)), [vendors.data]);
+  // Charging operators only: non-charging partner brands (swap, service, rental…) belong in the services marketplace.
+  const operatorList = useMemo(
+    () =>
+      (vendors.data ?? [])
+        .filter((v) => v.status === 'APPROVED' && categoriesOf(v).includes('CHARGING_NETWORK'))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [vendors.data],
+  );
 
   const user = useSessionStore((s) => s.user);
   const vehicle = useMemo(() => user?.vehicles.find((v) => v.isPrimary) ?? user?.vehicles[0], [user]);

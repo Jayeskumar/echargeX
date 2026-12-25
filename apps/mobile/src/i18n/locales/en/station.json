@@ -53,7 +53,11 @@
     "photoPage": "{{index}} / {{total}}",
     "evseId": "EVSE {{id}}",
     "operatorA11y": "Operated by {{vendor}}",
-    "lastUpdated": "Data updated {{time}}"
+    "lastUpdated": "Data updated {{time}}",
+    "chargeHere": "Charge here",
+    "chargeHereFree": "Charge here · {{count}} free",
+    "chargeHereHint": "Pick a connector and start or reserve a charging session",
+    "viewLiveSession": "View live session"
   },
   "share": {
     "message": "⚡ {{name}} ({{vendor}})\n{{address}}\n{{availability}} · up to {{power}} · {{price}}\n\nDirections: {{mapsUrl}}\n\nFound on eChargeX — every charging network in one app.",
@@ -147,6 +151,7 @@
   "auth": {
     "favorite": "save favourite stations",
     "review": "write a review",
-    "report": "report a problem"
+    "report": "report a problem",
+    "charge": "start a charging session"
   }
 }

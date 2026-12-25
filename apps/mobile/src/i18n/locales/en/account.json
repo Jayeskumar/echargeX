@@ -27,6 +27,8 @@
     },
     "items": {
       "vehicles": "My vehicles",
+      "wallet": "Wallet & rewards",
+      "saved": "Saved stations",
       "editProfile": "Edit profile",
       "settings": "Settings",
       "help": "Help & support",

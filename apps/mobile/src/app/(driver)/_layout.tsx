@@ -3,20 +3,20 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useActiveSession } from '@/api/hooks';
 import { Icon } from '@/components/ui';
-import { useFavoriteIds } from '@/api/hooks';
 import { useTheme } from '@/theme';
 
-export const unstable_settings = { initialRouteName: 'explore' };
+export const unstable_settings = { initialRouteName: 'home' };
 
 const TAB_BAR_CONTENT_HEIGHT = 58;
 
-/** Driver bottom tabs: Explore (map/list), Saved stations, Profile. */
+/** Driver bottom tabs: Home (super-app hub), Explore (map/list), Activity, Profile. Saved stations stay routable at /favorites. */
 export default function DriverTabsLayout() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
-  const favorites = useFavoriteIds();
-  const savedCount = favorites.data?.length ?? 0;
+  const active = useActiveSession();
+  const live = !!active.data;
   const insets = useSafeAreaInsets();
   return (
     <Tabs
@@ -39,6 +39,15 @@ export default function DriverTabsLayout() {
       }}
     >
       <Tabs.Screen
+        name="home"
+        options={{
+          title: tr('tabs.home'),
+          tabBarAccessibilityLabel: tr('tabs.homeA11y'),
+          tabBarButtonTestID: 'tab-home',
+          tabBarIcon: ({ color, size, focused }) => <Icon name={focused ? 'home-lightning-bolt' : 'home-lightning-bolt-outline'} size={size} color={color as string} />,
+        }}
+      />
+      <Tabs.Screen
         name="explore"
         options={{
           title: tr('tabs.explore'),
@@ -48,14 +57,14 @@ export default function DriverTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="favorites"
+        name="activity"
         options={{
-          title: tr('tabs.favorites'),
-          tabBarAccessibilityLabel: tr('tabs.favoritesA11y'),
-          tabBarButtonTestID: 'tab-favorites',
-          tabBarBadge: savedCount > 0 ? savedCount : undefined,
-          tabBarBadgeStyle: { backgroundColor: t.colors.primary, color: t.colors.onPrimary, fontSize: 10 },
-          tabBarIcon: ({ color, size, focused }) => <Icon name={focused ? 'heart' : 'heart-outline'} size={size} color={color as string} />,
+          title: tr('tabs.activity'),
+          tabBarAccessibilityLabel: live ? tr('tabs.activityLiveA11y') : tr('tabs.activityA11y'),
+          tabBarButtonTestID: 'tab-activity',
+          tabBarBadge: live ? '' : undefined,
+          tabBarBadgeStyle: { backgroundColor: t.colors.primary, minWidth: 10, maxHeight: 10, borderRadius: 5, marginTop: 4 },
+          tabBarIcon: ({ color, size, focused }) => <Icon name={focused ? 'clipboard-text-clock' : 'clipboard-text-clock-outline'} size={size} color={color as string} />,
         }}
       />
       <Tabs.Screen
@@ -67,6 +76,8 @@ export default function DriverTabsLayout() {
           tabBarIcon: ({ color, size, focused }) => <Icon name={focused ? 'account-circle' : 'account-circle-outline'} size={size} color={color as string} />,
         }}
       />
+      {/* Saved stations: no longer a tab (reachable from Home and Profile), still a tab-bar screen at /favorites. */}
+      <Tabs.Screen name="favorites" options={{ href: null, title: tr('tabs.favorites') }} />
     </Tabs>
   );
 }

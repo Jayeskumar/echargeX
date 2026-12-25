@@ -89,9 +89,9 @@ describe('SignInScreen', () => {
     expect(screen.getByText('Email or password is incorrect')).toBeTruthy();
   });
 
-  it('continues as guest to explore', async () => {
+  it('continues as guest to home', async () => {
     await render(<SignInScreen />);
     await fireEvent.press(screen.getByText('Continue as guest'));
-    expect(router.replace).toHaveBeenCalledWith('/explore');
+    expect(router.replace).toHaveBeenCalledWith('/home');
   });
 });
