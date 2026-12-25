@@ -61,6 +61,7 @@ Demo accounts (password `Demo@1234`):
 | Driver | `driver@echargex.demo` |
 | Vendor (approved operator) | `vendor@echargex.demo` |
 | Vendor (pending verification) | `pending.vendor@echargex.demo` |
+| Service partner (MotoMend EV Care: bookable services) | `service.partner@echargex.demo` |
 | Platform admin | `admin@echargex.demo` |
 
 ## Hosting the backend
