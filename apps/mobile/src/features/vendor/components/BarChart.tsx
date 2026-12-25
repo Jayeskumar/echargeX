@@ -59,6 +59,24 @@ export function barPath(x: number, y: number, w: number, h: number, r = BAR_RADI
  * - Each bar has a full-height touch target (≥ 44 px wide when space allows) that selects it and
  *   announces "label: value"; a visible readout shows the selected value.
  */
+/**
+ * Keeps the selected bar's value label inside the chart: centred over the bar unless that would
+ * overflow an edge, in which case it is anchored to that edge. Width is estimated from the glyph
+ * count (SVG text cannot be measured before layout).
+ */
+export function valueLabelPosition(
+  label: string,
+  centerX: number,
+  minX: number,
+  maxX: number,
+  fontSize: number,
+): { x: number; textAnchor: 'start' | 'middle' | 'end' } {
+  const half = (label.length * fontSize * 0.6) / 2;
+  if (centerX + half > maxX - 2) return { x: maxX - 2, textAnchor: 'end' };
+  if (centerX - half < minX) return { x: minX, textAnchor: 'start' };
+  return { x: centerX, textAnchor: 'middle' };
+}
+
 export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLabel, testID, legend }: BarChartProps) {
   const t = useTheme();
   const [width, setWidth] = useState(0);
@@ -137,12 +155,11 @@ export function BarChart({ data, formatValue, formatAxis, height = 180, emptyLab
                   </SvgText>
                   {isSel && !allZero ? (
                     <SvgText
-                      x={AXIS_WIDTH + band * i + band / 2}
+                      {...valueLabelPosition(fmtAxis(d.value), AXIS_WIDTH + band * i + band / 2, AXIS_WIDTH, width, axisFont + 1)}
                       y={Math.max(axisFont + 2, TOP_PAD + plotH - h - 6)}
                       fontSize={axisFont + 1}
                       fontWeight="700"
                       fill={t.colors.text}
-                      textAnchor="middle"
                     >
                       {fmtAxis(d.value)}
                     </SvgText>

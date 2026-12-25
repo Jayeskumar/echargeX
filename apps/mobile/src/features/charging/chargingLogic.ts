@@ -60,10 +60,16 @@ export function formatClock(totalSeconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
 }
 
-/** Average power over the session so far (kW), 0 when unknown. */
-export function averagePowerKw(energyKwh: number, durationMinutes: number): number {
+/**
+ * Average power over the session so far (kW), 0 when unknown. Capped at the connector's rating
+ * when given: a charger can never average more than its maximum, and the on-device demo backend
+ * accelerates energy delivery, which would otherwise show impossible figures.
+ */
+export function averagePowerKw(energyKwh: number, durationMinutes: number, maxPowerKw?: number): number {
   if (durationMinutes <= 0 || energyKwh <= 0) return 0;
-  return Math.round(((energyKwh * 60) / durationMinutes) * 10) / 10;
+  const avg = (energyKwh * 60) / durationMinutes;
+  const capped = maxPowerKw && maxPowerKw > 0 ? Math.min(avg, maxPowerKw) : avg;
+  return Math.round(capped * 10) / 10;
 }
 
 export interface CostLine {

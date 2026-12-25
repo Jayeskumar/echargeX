@@ -92,7 +92,7 @@
     "swatchA11y": "{{name}} brand colour"
   },
   "register": {
-    "title": "List your stations",
+    "title": "Join as a partner",
     "progressA11y": "Step {{current}} of {{total}}: {{title}}",
     "stepOf": "Step {{current}} of {{total}}",
     "steps": {

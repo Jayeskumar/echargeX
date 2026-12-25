@@ -3,7 +3,7 @@ import React from 'react';
 
 import { toBarData } from '../dashboard/chartData';
 import { formatCompact } from '../format';
-import { BarChart, barPath, niceMax } from './BarChart';
+import { BarChart, barPath, niceMax, valueLabelPosition } from './BarChart';
 
 const data = [
   { label: 'Mon', longLabel: 'Monday', value: 12 },
@@ -56,5 +56,19 @@ describe('BarChart', () => {
 
   it('maps DailyMetric series to weekday labels', () => {
     expect(toBarData([{ date: '2026-12-21', value: 5 }])).toEqual([{ label: 'Mon', longLabel: 'Monday 21 Dec', value: 5 }]);
+  });
+});
+
+describe('valueLabelPosition', () => {
+  it('centres the label when it fits', () => {
+    expect(valueLabelPosition('₹8K', 150, 40, 300, 12)).toEqual({ x: 150, textAnchor: 'middle' });
+  });
+
+  it('anchors to the right edge instead of overflowing it', () => {
+    expect(valueLabelPosition('₹153.8K', 290, 40, 300, 12)).toEqual({ x: 298, textAnchor: 'end' });
+  });
+
+  it('anchors to the left edge instead of overlapping the axis', () => {
+    expect(valueLabelPosition('₹153.8K', 45, 40, 300, 12)).toEqual({ x: 40, textAnchor: 'start' });
   });
 });

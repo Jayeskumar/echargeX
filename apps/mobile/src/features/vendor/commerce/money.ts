@@ -158,11 +158,18 @@ export const BOOKING_STATUS_TONE: Record<BookingStatus, 'info' | 'warning' | 'su
 };
 
 const dayTime = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 const dayOnly = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '—' : dayTime.format(d);
+}
+
+/** Day and month only (e.g. "29 Dec"), for compact tiles where the year is implied. */
+export function formatDayMonth(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : dayMonth.format(d);
 }
 
 export function formatDate(iso: string): string {

@@ -99,7 +99,7 @@ function ChargingView({ session, now, batteryKwh, refreshing, onRefresh }: { ses
   const stop = useStopSession();
   const elapsed = Math.max(secondsBetween(session.startedAt, now), Math.round(session.durationMinutes * 60));
   const progress = sessionProgress(session, batteryKwh);
-  const avgKw = averagePowerKw(session.energyKwh, session.durationMinutes);
+  const avgKw = averagePowerKw(session.energyKwh, session.durationMinutes, session.maxPowerKw);
   const cost = formatMoneyMinor(session.cost.totalMinor, session.currency);
 
   const confirmStop = () => {

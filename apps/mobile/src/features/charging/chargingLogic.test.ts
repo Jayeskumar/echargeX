@@ -63,6 +63,8 @@ describe('charging logic', () => {
     expect(formatClock(3725)).toBe('1:02:05');
     expect(averagePowerKw(10, 20)).toBe(30);
     expect(averagePowerKw(0, 0)).toBe(0);
+    expect(averagePowerKw(10, 1, 60)).toBe(60);
+    expect(averagePowerKw(10, 20, 60)).toBe(30);
     expect(secondsBetween(new Date(1_000).toISOString(), 61_000)).toBe(60);
     expect(secondsBetween(undefined, 1)).toBe(0);
   });

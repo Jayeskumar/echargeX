@@ -7,7 +7,7 @@ import { useVendorEarnings } from '@/api/hooks';
 import { Card, FadeInUp, HeroCard, Icon, MoneyText, Skeleton, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
-import { formatDate, formatMinor, formatPct } from '../commerce/money';
+import { formatDate, formatDayMonth, formatMinor, formatPct } from '../commerce/money';
 
 function Stat({ label, value }: { label: string; value: string }) {
   const t = useTheme();
@@ -59,7 +59,7 @@ export function EarningsSnapshotCard() {
           <>
             <Stat label={tr('earnings.kpi.gross')} value={formatMinor(d.grossMinor, d.currency)} />
             <Stat label={tr('earnings.commissionAt', { rate: formatPct(d.effectiveRatePct) })} value={formatMinor(d.commissionMinor + d.taxOnCommissionMinor, d.currency)} />
-            <Stat label={tr('earnings.kpi.nextPayout')} value={formatDate(d.nextPayoutDate)} />
+            <Stat label={tr('earnings.kpi.nextPayout')} value={formatDayMonth(d.nextPayoutDate)} />
           </>
         }
       />

@@ -113,7 +113,7 @@ export function ReceiptBody({ session: s }: { session: ChargingSession }) {
         <Animated.View entering={FadeInDown.delay(80).duration(t.motion.slow)} style={{ flexDirection: 'row', gap: t.spacing.sm }}>
           <Metric label={tr('receipt.energy')} value={`${s.energyKwh.toFixed(2)} kWh`} />
           <Metric label={tr('receipt.duration')} value={tr('receipt.minutes', { count: Math.round(s.durationMinutes) })} />
-          <Metric label={tr('receipt.avgPower')} value={formatPower(averagePowerKw(s.energyKwh, s.durationMinutes))} />
+          <Metric label={tr('receipt.avgPower')} value={formatPower(averagePowerKw(s.energyKwh, s.durationMinutes, s.maxPowerKw))} />
         </Animated.View>
       ) : null}
 
