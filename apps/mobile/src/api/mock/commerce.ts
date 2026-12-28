@@ -4,7 +4,10 @@
  * REST API applies (see packages/shared/src/commerce.ts).
  */
 import {
+  addToRating,
+  bankNameForIfsc,
   buildPayouts,
+  canChangePlanSelfServe,
   computeCommission,
   computePlatformRevenue,
   computeSessionCost,
@@ -12,18 +15,26 @@ import {
   DEFAULT_COMMISSION_PLANS,
   fromMinor,
   haversineKm,
+  maskUpiId,
   MIN_SESSION_BALANCE_MINOR,
+  PLAN_CHANGE_COOLDOWN_DAYS,
   planOf,
   RESERVATION_FEE_PER_MINUTE_MINOR,
+  reviewAuthorName,
   REWARD_POINTS_PER_100,
   simulateEnergyKwh,
   type ChargingSession,
+  type CommissionPlanId,
   type LedgerEntry,
   type LedgerKind,
   type PartnerService,
+  type PayoutAccount,
+  type PlanChangeBlock,
+  type RatingSummary,
   type SeedWalletTransaction,
   type ServiceBooking,
   type ServiceInput,
+  type ServiceReview,
   type Station,
   type User,
   type Vendor,
@@ -41,8 +52,11 @@ import {
   validateBooking,
   validateCommission,
   validateDays,
+  validatePayoutAccount,
+  validatePlanChange,
   validateServiceInput,
   validateServiceQuery,
+  validateServiceReview,
   validateStartSession,
   validateTopUp,
   Validator,
@@ -53,6 +67,7 @@ export const DEMO_CHARGING_SPEED_UP = 12;
 export const WALLET_TXN_PAGE_SIZE = 20;
 export const SESSIONS_PAGE_SIZE = 20;
 export const BOOKINGS_PAGE_SIZE = 20;
+export const SERVICE_REVIEWS_PAGE_SIZE = 20;
 const DEFAULT_SERVICE_PAGE_SIZE = 20;
 /** Bookings cancelled more than this long before the slot are refunded in full. */
 export const FREE_CANCELLATION_MS = 2 * 3_600_000;
@@ -73,7 +88,17 @@ export interface CommerceContext {
 type CommerceApi = Pick<EChargeXApi, 'marketplace' | 'wallet' | 'sessions' | 'bookings'> & {
   vendorPortal: Pick<
     EChargeXApi['vendorPortal'],
-    'listServices' | 'createService' | 'updateService' | 'deleteService' | 'listBookings' | 'updateBookingStatus' | 'earnings' | 'payouts'
+    | 'listServices'
+    | 'createService'
+    | 'updateService'
+    | 'deleteService'
+    | 'listBookings'
+    | 'updateBookingStatus'
+    | 'earnings'
+    | 'payouts'
+    | 'changeCommissionPlan'
+    | 'getPayoutAccount'
+    | 'setPayoutAccount'
   >;
   admin: Pick<EChargeXApi['admin'], 'revenue' | 'setVendorCommission'>;
 };
@@ -89,6 +114,41 @@ const insufficientFunds = (neededMinor: number, balanceMinor: number) =>
 const connectorUnavailable = (message = 'This connector is not available right now. Pick another one.') =>
   new ApiError('CONNECTOR_UNAVAILABLE', message, { status: 409 });
 const notApproved = (message: string) => new ApiError('VENDOR_NOT_APPROVED', message, { status: 403 });
+const forbidden = (message: string) => new ApiError('FORBIDDEN', message, { status: 403 });
+
+const PLAN_NAMES: Record<CommissionPlanId, string> = {
+  STARTER: DEFAULT_COMMISSION_PLANS.STARTER.name,
+  GROWTH: DEFAULT_COMMISSION_PLANS.GROWTH.name,
+  ENTERPRISE: DEFAULT_COMMISSION_PLANS.ENTERPRISE.name,
+};
+
+/** 409 for a blocked self-serve plan change; `reason` / `availableAt` travel in `details`, as in the API. */
+function planChangeConflict(block: { reason: PlanChangeBlock; availableAt?: string }, plan: CommissionPlanId): ApiError {
+  const message =
+    block.reason === 'SAME_PLAN'
+      ? `You're already on the ${PLAN_NAMES[plan]} plan.`
+      : block.reason === 'NEGOTIATED_RATE'
+        ? 'Your business has a negotiated commission rate. Contact partner success to change plans.'
+        : `You can switch plans once every ${PLAN_CHANGE_COOLDOWN_DAYS} days. Your next switch is available from ${(block.availableAt ?? '').slice(0, 10)}.`;
+  const details: Record<string, unknown> = { reason: block.reason };
+  if (block.availableAt) details.availableAt = block.availableAt;
+  return new ApiError('CONFLICT', message, { status: 409, details });
+}
+
+/**
+ * A vendor's rating across its published stations (station reviews) and published services
+ * (all-time service summaries), weighted by review count; one decimal. Same as the seed's
+ * per-network and per-partner ratings for single-category vendors.
+ */
+export function vendorRatingSummary(db: MockDbData, vendorId: string): RatingSummary {
+  const stationIds = new Set(db.stations.filter((s) => s.vendorId === vendorId && s.isPublished).map((s) => s.id));
+  const stationReviews = db.reviews.filter((r) => stationIds.has(r.stationId));
+  const services = db.services.filter((s) => s.vendorId === vendorId && s.isPublished);
+  const count = stationReviews.length + services.reduce((n, s) => n + s.rating.count, 0);
+  if (count === 0) return { average: 0, count: 0 };
+  const total = stationReviews.reduce((n, r) => n + r.rating, 0) + services.reduce((n, s) => n + s.rating.average * s.rating.count, 0);
+  return { average: Math.round((total / count) * 10) / 10, count };
+}
 
 const pointsFor = (minor: number): number => Math.floor(fromMinor(minor) / 100) * REWARD_POINTS_PER_100;
 const isLive = (s: ChargingSession) => s.status === 'RESERVED' || s.status === 'CHARGING';
@@ -202,10 +262,12 @@ export function createCommerceApi(ctx: CommerceContext): CommerceApi {
     return !!viewer && (viewer.role === 'PLATFORM_ADMIN' || (viewer.role === 'VENDOR_ADMIN' && viewer.vendorId === s.vendorId));
   }
 
+  /** Published service count and rating of a vendor (after service or review changes). */
   function refreshServiceCount(db: MockDbData, vendorId: string): void {
     const vendor = db.vendors.find((v) => v.id === vendorId);
     if (!vendor) return;
     vendor.serviceCount = db.services.filter((s) => s.vendorId === vendorId && s.isPublished).length;
+    vendor.rating = vendorRatingSummary(db, vendorId);
     store.markDirty('vendors');
   }
 
@@ -325,6 +387,13 @@ export function createCommerceApi(ctx: CommerceContext): CommerceApi {
     addPoints(db, b.userId, -pointsFor(b.amountMinor));
     postRefundLedger(db, b);
     b.paymentStatus = 'REFUNDED';
+    b.refundedMinor = b.amountMinor;
+  }
+
+  function ownBooking(db: MockDbData, userId: string, id: string): ServiceBooking {
+    const b = db.bookings.find((x) => x.id === id && x.userId === userId);
+    if (!b) throw notFound('Booking');
+    return b;
   }
 
   const BOOKING_TRANSITIONS: Record<ServiceBooking['status'], ServiceBooking['status'][]> = {
@@ -373,6 +442,17 @@ export function createCommerceApi(ctx: CommerceContext): CommerceApi {
           const s = db.services.find((x) => x.id === id);
           if (!s || !canViewService(db, s)) throw notFound('Service');
           return s;
+        }),
+
+      serviceReviews: (serviceId, page) =>
+        call((db) => {
+          const s = db.services.find((x) => x.id === serviceId);
+          // Published services only (even for their partner or an admin).
+          if (!s || !s.isPublished || !approvedIds(db).has(s.vendorId)) throw notFound('Service');
+          const list = db.serviceReviews
+            .filter((r) => r.serviceId === serviceId)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+          return paginate(list, validPage(page), SERVICE_REVIEWS_PAGE_SIZE);
         }),
     },
 
@@ -586,16 +666,52 @@ export function createCommerceApi(ctx: CommerceContext): CommerceApi {
           return paginate(own, validPage(page), BOOKINGS_PAGE_SIZE);
         }),
 
+      get: (id) => call((db) => ownBooking(db, ctx.authenticate(db).id, id)),
+
       cancel: (id) =>
         call((db) => {
           const user = ctx.authenticate(db);
-          const b = db.bookings.find((x) => x.id === id && x.userId === user.id);
-          if (!b) throw notFound('Booking');
+          const b = ownBooking(db, user.id, id);
           if (b.status !== 'CONFIRMED') throw conflict(b.status === 'CANCELLED' ? 'This booking is already cancelled.' : 'This booking can no longer be cancelled.');
           if (Date.parse(b.scheduledAt) - nowMs() > FREE_CANCELLATION_MS) refundBooking(db, b);
+          const t = nowIso();
           b.status = 'CANCELLED';
-          b.updatedAt = nowIso();
+          b.cancelledAt = t;
+          b.cancelledBy = 'DRIVER';
+          b.updatedAt = t;
           store.markDirty('bookings');
+          return b;
+        }),
+
+      review: (id, input) =>
+        call((db) => {
+          const user = ctx.authenticate(db);
+          // Body validation first (as the API's DTO pipe), then ownership, then state.
+          const { rating, comment } = validateServiceReview(input);
+          const b = ownBooking(db, user.id, id);
+          if (b.status !== 'COMPLETED') throw conflict('Only completed bookings can be rated.');
+          if (b.review || db.serviceReviews.some((r) => r.bookingId === b.id)) throw conflict('You have already rated this booking.');
+          const t = nowIso();
+          const review: ServiceReview = {
+            id: randomUuid(),
+            serviceId: b.serviceId,
+            bookingId: b.id,
+            vendorId: b.vendorId,
+            authorName: reviewAuthorName(user.name),
+            rating,
+            createdAt: t,
+          };
+          if (comment) review.comment = comment;
+          db.serviceReviews.unshift(review);
+          b.review = { ...review };
+          b.updatedAt = t;
+          const service = db.services.find((s) => s.id === b.serviceId);
+          if (service) {
+            service.rating = addToRating(service.rating, rating);
+            store.markDirty('services');
+          }
+          refreshServiceCount(db, b.vendorId);
+          store.markDirty('bookings', 'serviceReviews');
           return b;
         }),
     },
@@ -671,9 +787,16 @@ export function createCommerceApi(ctx: CommerceContext): CommerceApi {
           v.oneOf('status', req?.status, ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const, 'Status');
           v.throwIfInvalid();
           if (!BOOKING_TRANSITIONS[b.status].includes(req.status)) throw conflict(`A ${b.status.toLowerCase().replace('_', ' ')} booking can't be marked ${req.status.toLowerCase().replace('_', ' ')}.`);
-          if (req.status === 'CANCELLED') refundBooking(db, b); // partner cancellations are always refunded
+          const t = nowIso();
+          if (req.status === 'IN_PROGRESS') b.startedAt = t;
+          else if (req.status === 'COMPLETED') b.completedAt = t;
+          else {
+            refundBooking(db, b); // partner cancellations are always refunded
+            b.cancelledAt = t;
+            b.cancelledBy = 'PARTNER';
+          }
           b.status = req.status;
-          b.updatedAt = nowIso();
+          b.updatedAt = t;
           store.markDirty('bookings');
           return b;
         }),
@@ -694,6 +817,60 @@ export function createCommerceApi(ctx: CommerceContext): CommerceApi {
             db.ledger.filter((e) => e.vendorId === vendor.id),
             nowMs(),
           );
+        }),
+
+      changeCommissionPlan: (req) =>
+        call((db) => {
+          const { vendor } = ctx.requireVendor(db);
+          validatePlanChange(req);
+          if (vendor.status === 'REJECTED' || vendor.status === 'SUSPENDED') {
+            throw forbidden(
+              vendor.status === 'SUSPENDED'
+                ? 'Your business account is suspended. Contact eChargeX support.'
+                : 'Your business verification was rejected. Plan changes are unavailable.',
+            );
+          }
+          const check = canChangePlanSelfServe(vendor, req.plan, ctx.now());
+          if (!check.ok) throw planChangeConflict(check, req.plan);
+          // Ledger rows are priced at posting time, so every later transaction uses the new plan.
+          const t = nowIso();
+          vendor.commissionPlan = req.plan;
+          vendor.commissionPlanChangedAt = t;
+          vendor.updatedAt = t;
+          store.markDirty('vendors');
+          return vendor;
+        }),
+
+      getPayoutAccount: () =>
+        call((db) => {
+          const { vendor } = ctx.requireVendor(db);
+          return db.payoutAccounts.find((a) => a.vendorId === vendor.id) ?? null;
+        }),
+
+      setPayoutAccount: (input) =>
+        call((db) => {
+          const { vendor } = ctx.requireVendor(db);
+          const valid = validatePayoutAccount(input);
+          // Only masked details are kept (in memory and in AsyncStorage). A real deployment hands the
+          // full number to the payout provider; demo mode verifies instantly.
+          const account: PayoutAccount = {
+            vendorId: vendor.id,
+            method: valid.method,
+            accountHolderName: valid.accountHolderName,
+            status: 'VERIFIED',
+            updatedAt: nowIso(),
+          };
+          if (valid.method === 'BANK_ACCOUNT') {
+            account.bankAccountLast4 = valid.accountNumber.slice(-4);
+            account.ifsc = valid.ifsc;
+            const bankName = bankNameForIfsc(valid.ifsc);
+            if (bankName) account.bankName = bankName;
+          } else {
+            account.upiIdMasked = maskUpiId(valid.upiId);
+          }
+          db.payoutAccounts = [...db.payoutAccounts.filter((a) => a.vendorId !== vendor.id), account];
+          store.markDirty('payoutAccounts');
+          return account;
         }),
     },
 

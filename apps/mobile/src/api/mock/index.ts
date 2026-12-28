@@ -33,7 +33,7 @@ import { logger } from '@/services/logger';
 
 import { ApiError } from '../errors';
 import type { AdminStats, AuthBridge, EChargeXApi } from '../types';
-import { createCommerceApi, liveConnectorIds } from './commerce';
+import { createCommerceApi, liveConnectorIds, vendorRatingSummary } from './commerce';
 import { hashPassword, randomHex, randomUuid, sha256Hex, verifyPassword } from './crypto';
 import { buildDashboard } from './metrics';
 import { distanceFrom, normalizeQuery, paginate, runSearch, toSearchResult, withinRadius } from './query';
@@ -325,10 +325,9 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
   function refreshVendorAggregates(db: MockDbData, vendorId: string): void {
     const vendor = db.vendors.find((v) => v.id === vendorId);
     if (!vendor) return;
-    const published = db.stations.filter((s) => s.vendorId === vendorId && s.isPublished);
-    const ids = new Set(published.map((s) => s.id));
-    vendor.stationCount = published.length;
-    vendor.rating = ratingFromReviews(db.reviews.filter((r) => ids.has(r.stationId)));
+    vendor.stationCount = db.stations.filter((s) => s.vendorId === vendorId && s.isPublished).length;
+    // Stations' reviews and (for super-app partners) service ratings.
+    vendor.rating = vendorRatingSummary(db, vendorId);
     store.markDirty('vendors');
   }
 
@@ -1007,7 +1006,8 @@ export function createMockBackend(bridge: AuthBridge, options: MockApiOptions = 
             stations: db.stations.length,
             publishedStations: publicStations(db).length,
             connectors: db.stations.reduce((n, s) => n + s.connectors.length, 0),
-            drivers: db.users.filter((u) => u.role === 'DRIVER').length,
+            // Like apps/api, which seeds synthetic customers and station reviewers as DRIVER users.
+            drivers: db.users.filter((u) => u.role === 'DRIVER').length + (db.meta.syntheticDriverCount ?? 0),
             openIssues: db.issues.filter((i) => i.status !== 'RESOLVED').length,
           };
         }),

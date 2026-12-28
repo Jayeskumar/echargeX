@@ -245,6 +245,8 @@ export interface Vendor {
   commissionPlan?: CommissionPlanId;
   /** Negotiated commission % overriding the plan rate; null/absent = plan rate. */
   commissionRateOverridePct?: number | null;
+  /** When the partner last switched plan themselves (PUT /vendor/commission-plan). */
+  commissionPlanChangedAt?: ISODateString;
   /** Published partner services in the marketplace. */
   serviceCount?: number;
   createdAt: ISODateString;
@@ -484,6 +486,10 @@ export interface ApiErrorBody {
   code: ApiErrorCode;
   traceId?: string;
   errors?: { field: string; message: string }[];
+  /** Why a CONFLICT happened, when the client can act on it (e.g. 'COOLDOWN' for PUT /vendor/commission-plan). */
+  reason?: string;
+  /** When the blocked action becomes possible (e.g. the end of a plan-change cooldown). */
+  availableAt?: ISODateString;
 }
 
 export type ApiErrorCode =

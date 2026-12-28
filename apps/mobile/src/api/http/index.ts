@@ -16,6 +16,8 @@ import {
   type AuthTokens,
   type ChargingSession,
   type CommissionPlan,
+  type PayoutAccount,
+  type ServiceReview,
   type ConnectorStatus,
   type PartnerService,
   type Payout,
@@ -48,6 +50,8 @@ export interface HttpApiOptions {
 }
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
+/** Page size of GET /services/:id/reviews (same as the demo backend). */
+export const SERVICE_REVIEWS_PAGE_SIZE = 20;
 
 type QueryValue = string | number | boolean | readonly string[] | null | undefined;
 type AuthMode = 'required' | 'optional' | 'none';
@@ -134,7 +138,9 @@ export function serviceSearchParams(q: ServiceSearchQuery = {}): Record<string, 
 const pointParams = (p?: GeoPoint): Record<string, QueryValue> => (p ? { lat: p.lat, lng: p.lng } : {});
 const seg = (s: string): string => encodeURIComponent(s);
 
-function isErrorBody(value: unknown): value is ApiErrorBody {
+type ProblemBody = ApiErrorBody & Record<string, unknown>;
+
+function isErrorBody(value: unknown): value is ProblemBody {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
   return typeof v.code === 'string' && (typeof v.title === 'string' || typeof v.detail === 'string');
@@ -219,7 +225,8 @@ export function createHttpApi(opts: HttpApiOptions): EChargeXApi {
     if (!res.ok) {
       const traceId = res.headers?.get?.('x-request-id') ?? requestId;
       if (isErrorBody(data)) {
-        const body: ApiErrorBody = { ...data, status: typeof data.status === 'number' ? data.status : res.status, traceId: data.traceId ?? traceId };
+        // Extension members (e.g. `reason`, `availableAt`) are kept and surface as ApiError.details.
+        const body: ProblemBody = { ...data, status: typeof data.status === 'number' ? data.status : res.status, traceId: data.traceId ?? traceId };
         if (!KNOWN_CODES.includes(body.code)) body.code = codeForStatus(res.status);
         throw ApiError.fromBody(body);
       }
@@ -320,6 +327,8 @@ export function createHttpApi(opts: HttpApiOptions): EChargeXApi {
       commissionPlans: () => get<unknown>('/commission-plans', { auth: 'none' }).then((v) => asArray<CommissionPlan>(v)),
       searchServices: (query) => get<Paginated<PartnerService>>('/services', { query: serviceSearchParams(query), auth: 'optional' }),
       getService: (id) => get<PartnerService>(`/services/${seg(id)}`, { auth: 'optional' }),
+      serviceReviews: (serviceId, page = 1) =>
+        get<Paginated<ServiceReview>>(`/services/${seg(serviceId)}/reviews`, { query: { page, pageSize: SERVICE_REVIEWS_PAGE_SIZE }, auth: 'optional' }),
     },
 
     wallet: {
@@ -342,7 +351,9 @@ export function createHttpApi(opts: HttpApiOptions): EChargeXApi {
     bookings: {
       create: (req) => post('/me/bookings', req),
       list: (page = 1) => get<Paginated<ServiceBooking>>('/me/bookings', { query: { page } }),
+      get: (id) => get<ServiceBooking>(`/me/bookings/${seg(id)}`),
       cancel: (id) => post(`/me/bookings/${seg(id)}/cancel`),
+      review: (id, input) => post<ServiceBooking>(`/me/bookings/${seg(id)}/review`, input),
     },
 
     vendors: {
@@ -388,6 +399,10 @@ export function createHttpApi(opts: HttpApiOptions): EChargeXApi {
       updateBookingStatus: (id, req) => post(`/vendor/bookings/${seg(id)}/status`, req),
       earnings: (days = 30) => get('/vendor/earnings', { query: { days } }),
       payouts: () => get<unknown>('/vendor/payouts').then((v) => asArray<Payout>(v)),
+      changeCommissionPlan: (req) => put<Vendor>('/vendor/commission-plan', req),
+      // 200 with the account, or 200 `null` / 204 when the partner has not added one.
+      getPayoutAccount: () => get<PayoutAccount | null | undefined>('/vendor/payout-account').then((a) => a ?? null),
+      setPayoutAccount: (input) => put<PayoutAccount>('/vendor/payout-account', input),
     },
 
     admin: {

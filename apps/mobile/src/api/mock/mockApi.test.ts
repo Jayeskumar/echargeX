@@ -437,7 +437,8 @@ describe('mock API — vendor portal & admin', () => {
     await signIn('admin@echargex.demo');
     const stats = await api.admin.stats();
     expect(stats.vendors.PENDING).toBe(2); // Ohmlet (charging) + ZipKey (rentals)
-    expect(stats.drivers).toBe(1);
+    // Demo driver + 36 synthetic customers + 40 station reviewers: the DRIVER users apps/api seeds.
+    expect(stats.drivers).toBe(77);
     const [vendor] = (await api.admin.listVendors('APPROVED')).filter(isChargingNetwork);
     const visible = async () =>
       (await api.stations.search({ center: BLR, radiusKm: 200, vendorIds: [vendor!.id], pageSize: 200 })).total;

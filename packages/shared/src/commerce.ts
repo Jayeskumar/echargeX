@@ -15,6 +15,7 @@
  *     GET  /commission-plans                                    -> CommissionPlan[]
  *     GET  /services?category&lat&lng&radiusKm&q&page&pageSize  -> Paginated<PartnerService>
  *     GET  /services/:id                                        -> PartnerService
+ *     GET  /services/:id/reviews?page&pageSize                  -> Paginated<ServiceReview> (newest first)
  *   Driver (any signed-in user)
  *     GET  /me/wallet                                           -> Wallet
  *     GET  /me/wallet/transactions?page&pageSize                -> Paginated<WalletTransaction>
@@ -28,6 +29,8 @@
  *     POST /me/sessions/:id/cancel                              -> ChargingSession (reservation fee kept)
  *     POST /me/bookings                 CreateBookingRequest    -> ServiceBooking (wallet debited)
  *     GET  /me/bookings?page&pageSize                           -> Paginated<ServiceBooking>
+ *     GET  /me/bookings/:id                                     -> ServiceBooking (own bookings only; 404 otherwise)
+ *     POST /me/bookings/:id/review      ServiceReviewInput      -> ServiceBooking (COMPLETED only, once; 409 otherwise)
  *     POST /me/bookings/:id/cancel                              -> ServiceBooking (refunded if > 2h before)
  *   Partner (VENDOR_ADMIN; services/bookings need APPROVED to publish)
  *     GET  /vendor/services                                     -> PartnerService[]
@@ -38,6 +41,9 @@
  *     POST /vendor/bookings/:id/status   UpdateBookingStatusRequest -> ServiceBooking
  *     GET  /vendor/earnings?days=30                             -> VendorEarnings
  *     GET  /vendor/payouts                                      -> Payout[]
+ *     PUT  /vendor/commission-plan       ChangeCommissionPlanRequest -> Vendor (self-serve; see canChangePlanSelfServe)
+ *     GET  /vendor/payout-account                               -> PayoutAccount | null (200 with JSON null when none)
+ *     PUT  /vendor/payout-account        PayoutAccountInput     -> PayoutAccount (validated with validatePayoutAccountInput)
  *   Platform admin
  *     GET  /admin/revenue?days=30                               -> PlatformRevenue
  *     PUT  /admin/vendors/:id/commission UpdateVendorCommissionRequest -> Vendor
@@ -356,6 +362,17 @@ export interface ServiceBooking {
   amountMinor: number;
   currency: CurrencyCode;
   paymentStatus: 'PAID' | 'REFUNDED';
+  /** When the partner started the job (CONFIRMED -> IN_PROGRESS). */
+  startedAt?: ISODateString;
+  /** When the booking reached COMPLETED. */
+  completedAt?: ISODateString;
+  /** When the booking was cancelled, and by whom. */
+  cancelledAt?: ISODateString;
+  cancelledBy?: 'DRIVER' | 'PARTNER';
+  /** Amount returned to the driver's wallet (minor units), when refunded. */
+  refundedMinor?: number;
+  /** The driver's rating, once given (COMPLETED bookings only, one per booking). */
+  review?: ServiceReview;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
@@ -450,4 +467,175 @@ export interface UpdateVendorCommissionRequest {
   plan: CommissionPlanId;
   /** Negotiated rate (0..100) or null to use the plan rate. */
   rateOverridePct?: number | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Service reviews (drivers rate completed bookings; feeds PartnerService.rating)
+// ---------------------------------------------------------------------------------------------
+
+export const SERVICE_REVIEW_COMMENT_MAX = 500;
+
+/** A driver's rating of a completed service booking (at most one per booking). */
+export interface ServiceReview {
+  id: UUID;
+  serviceId: UUID;
+  bookingId: UUID;
+  vendorId: UUID;
+  /** Public display name only: first name and last initial, e.g. "Aarav S.". */
+  authorName: string;
+  /** Whole stars, 1..5. */
+  rating: number;
+  comment?: string;
+  createdAt: ISODateString;
+}
+
+export interface ServiceReviewInput {
+  /** Whole stars, 1..5. */
+  rating: number;
+  /** Optional, trimmed, at most SERVICE_REVIEW_COMMENT_MAX characters. */
+  comment?: string;
+}
+
+/** "Aarav Sharma" -> "Aarav S."; single names are kept as they are. */
+export function reviewAuthorName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'EV driver';
+  if (parts.length === 1) return parts[0] as string;
+  return `${parts[0]} ${(parts[parts.length - 1] as string).charAt(0).toUpperCase()}.`;
+}
+
+/** New rating summary after adding one review (average rounded to one decimal). */
+export function addToRating(summary: RatingSummary, rating: number): RatingSummary {
+  const count = summary.count + 1;
+  const average = Math.round(((summary.average * summary.count + rating) / count) * 10) / 10;
+  return { average, count };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Self-serve commission plan change
+// ---------------------------------------------------------------------------------------------
+
+export interface ChangeCommissionPlanRequest {
+  plan: CommissionPlanId;
+}
+
+/** A partner may switch plan themselves at most once per this many days. */
+export const PLAN_CHANGE_COOLDOWN_DAYS = 30;
+
+export type PlanChangeBlock = 'NEGOTIATED_RATE' | 'COOLDOWN' | 'SAME_PLAN';
+
+/**
+ * Whether a partner can switch to `target` themselves right now. Partners on an admin-negotiated
+ * rate must talk to partner success (the switch would silently drop their rate); otherwise one
+ * switch per PLAN_CHANGE_COOLDOWN_DAYS. The API answers a blocked change with 409 CONFLICT.
+ */
+export function canChangePlanSelfServe(
+  vendor: { commissionPlan?: CommissionPlanId; commissionRateOverridePct?: number | null; commissionPlanChangedAt?: ISODateString },
+  target: CommissionPlanId,
+  now: Date = new Date(),
+): { ok: true } | { ok: false; reason: PlanChangeBlock; availableAt?: ISODateString } {
+  if ((vendor.commissionPlan ?? 'STARTER') === target) return { ok: false, reason: 'SAME_PLAN' };
+  if (vendor.commissionRateOverridePct !== undefined && vendor.commissionRateOverridePct !== null) {
+    return { ok: false, reason: 'NEGOTIATED_RATE' };
+  }
+  if (vendor.commissionPlanChangedAt) {
+    const available = new Date(Date.parse(vendor.commissionPlanChangedAt) + PLAN_CHANGE_COOLDOWN_DAYS * 86_400_000);
+    if (available.getTime() > now.getTime()) return { ok: false, reason: 'COOLDOWN', availableAt: available.toISOString() };
+  }
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Partner payout account (where weekly payouts are sent)
+// ---------------------------------------------------------------------------------------------
+
+export const PAYOUT_METHODS = ['BANK_ACCOUNT', 'UPI'] as const;
+export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
+
+/**
+ * A partner's payout destination. The full account number / UPI id is never stored or returned:
+ * a real deployment hands it to the payout provider (e.g. RazorpayX fund accounts) and keeps the
+ * provider's reference; the demo and PAYMENT_PROVIDER=simulated verify instantly.
+ */
+export interface PayoutAccount {
+  vendorId: UUID;
+  method: PayoutMethod;
+  accountHolderName: string;
+  /** BANK_ACCOUNT: last 4 digits only. */
+  bankAccountLast4?: string;
+  /** BANK_ACCOUNT: IFSC, upper-case. */
+  ifsc?: string;
+  /** BANK_ACCOUNT: bank name derived from the IFSC prefix, when known. */
+  bankName?: string;
+  /** UPI: masked id, e.g. "pr****@okhdfc". */
+  upiIdMasked?: string;
+  /** VERIFIED after a successful ₹1 test transfer (instant in demo / simulated mode). */
+  status: 'VERIFIED' | 'PENDING_VERIFICATION';
+  updatedAt: ISODateString;
+}
+
+export interface PayoutAccountInput {
+  method: PayoutMethod;
+  accountHolderName: string;
+  /** BANK_ACCOUNT only: 9..18 digits. */
+  accountNumber?: string;
+  /** BANK_ACCOUNT only: e.g. HDFC0001234. */
+  ifsc?: string;
+  /** UPI only: e.g. name@okhdfc. */
+  upiId?: string;
+}
+
+export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+export const BANK_ACCOUNT_PATTERN = /^\d{9,18}$/;
+export const UPI_ID_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/;
+
+/** Bank names by IFSC prefix (the most common Indian banks; others show the IFSC only). */
+export const IFSC_BANK_NAMES: Readonly<Record<string, string>> = {
+  HDFC: 'HDFC Bank',
+  ICIC: 'ICICI Bank',
+  SBIN: 'State Bank of India',
+  UTIB: 'Axis Bank',
+  KKBK: 'Kotak Mahindra Bank',
+  PUNB: 'Punjab National Bank',
+  BARB: 'Bank of Baroda',
+  CNRB: 'Canara Bank',
+  UBIN: 'Union Bank of India',
+  INDB: 'IndusInd Bank',
+  YESB: 'Yes Bank',
+  IDFB: 'IDFC FIRST Bank',
+};
+
+export function bankNameForIfsc(ifsc: string): string | undefined {
+  return IFSC_BANK_NAMES[ifsc.trim().toUpperCase().slice(0, 4)];
+}
+
+/** "priya.k@okhdfc" -> "pr****@okhdfc". */
+export function maskUpiId(upiId: string): string {
+  const [name = '', handle = ''] = upiId.trim().split('@');
+  return `${name.slice(0, 2)}****@${handle}`;
+}
+
+export type PayoutAccountField = 'method' | 'accountHolderName' | 'accountNumber' | 'ifsc' | 'upiId';
+
+/** Validates a payout account input; the same rules run on device, in the demo backend and in the API. */
+export function validatePayoutAccountInput(
+  input: PayoutAccountInput,
+): { ok: true } | { ok: false; field: PayoutAccountField; reason: 'REQUIRED' | 'INVALID' } {
+  if (!(PAYOUT_METHODS as readonly string[]).includes(input.method)) return { ok: false, field: 'method', reason: 'INVALID' };
+  const holder = input.accountHolderName?.trim() ?? '';
+  if (holder.length === 0) return { ok: false, field: 'accountHolderName', reason: 'REQUIRED' };
+  if (holder.length < 2 || holder.length > 100) return { ok: false, field: 'accountHolderName', reason: 'INVALID' };
+  if (input.method === 'BANK_ACCOUNT') {
+    const acct = input.accountNumber?.replace(/\s+/g, '') ?? '';
+    if (acct.length === 0) return { ok: false, field: 'accountNumber', reason: 'REQUIRED' };
+    if (!BANK_ACCOUNT_PATTERN.test(acct)) return { ok: false, field: 'accountNumber', reason: 'INVALID' };
+    const ifsc = input.ifsc?.trim().toUpperCase() ?? '';
+    if (ifsc.length === 0) return { ok: false, field: 'ifsc', reason: 'REQUIRED' };
+    if (!IFSC_PATTERN.test(ifsc)) return { ok: false, field: 'ifsc', reason: 'INVALID' };
+  } else {
+    const upi = input.upiId?.trim() ?? '';
+    if (upi.length === 0) return { ok: false, field: 'upiId', reason: 'REQUIRED' };
+    if (!UPI_ID_PATTERN.test(upi)) return { ok: false, field: 'upiId', reason: 'INVALID' };
+  }
+  return { ok: true };
 }

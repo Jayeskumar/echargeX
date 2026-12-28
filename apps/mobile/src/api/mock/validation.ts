@@ -19,6 +19,12 @@ import {
   PARTNER_CATEGORIES,
   PARTNER_CATEGORY_META,
   PAYMENT_METHODS,
+  SERVICE_REVIEW_COMMENT_MAX,
+  validatePayoutAccountInput,
+  type ChangeCommissionPlanRequest,
+  type PayoutAccountField,
+  type PayoutAccountInput,
+  type ServiceReviewInput,
   type CreateBookingRequest,
   type ServiceInput,
   type ServiceSearchQuery,
@@ -377,4 +383,77 @@ export function validateCommission(req: UpdateVendorCommissionRequest): void {
   const r = req?.rateOverridePct;
   if (r !== undefined && r !== null) v.number('rateOverridePct', r, { min: 0, max: 100, label: 'Commission rate' });
   v.throwIfInvalid();
+}
+
+/** POST /me/bookings/:id/review — whole stars 1..5; comment trimmed (empty = none), ≤ SERVICE_REVIEW_COMMENT_MAX. */
+export function validateServiceReview(input: ServiceReviewInput): { rating: number; comment?: string } {
+  const v = new Validator();
+  const rating: unknown = input?.rating;
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) v.add('rating', 'Rating must be a whole number from 1 to 5');
+  const raw: unknown = input?.comment;
+  let comment: string | undefined;
+  if (raw !== undefined && raw !== null) {
+    if (typeof raw !== 'string') v.add('comment', 'Comment must be text');
+    else {
+      comment = raw.trim() || undefined;
+      if (comment && comment.length > SERVICE_REVIEW_COMMENT_MAX) v.add('comment', `Comment must be at most ${SERVICE_REVIEW_COMMENT_MAX} characters`);
+    }
+  }
+  v.throwIfInvalid();
+  return comment ? { rating: rating as number, comment } : { rating: rating as number };
+}
+
+/** PUT /vendor/commission-plan */
+export function validatePlanChange(req: ChangeCommissionPlanRequest): void {
+  const v = new Validator();
+  v.oneOf('plan', req?.plan, COMMISSION_PLAN_IDS, 'Plan');
+  v.throwIfInvalid();
+}
+
+const PAYOUT_FIELD_LABELS: Record<PayoutAccountField, string> = {
+  method: 'Payout method',
+  accountHolderName: 'Account holder name',
+  accountNumber: 'Account number',
+  ifsc: 'IFSC',
+  upiId: 'UPI ID',
+};
+
+const PAYOUT_INVALID_MESSAGES: Record<PayoutAccountField, string> = {
+  method: 'Payout method is not supported',
+  accountHolderName: 'Account holder name must be 2–100 characters',
+  accountNumber: 'Enter a valid account number (9–18 digits)',
+  ifsc: 'Enter a valid 11-character IFSC, e.g. HDFC0001234',
+  upiId: 'Enter a valid UPI ID, e.g. name@okhdfc',
+};
+
+/** Normalised payout destination (what the demo backend derives its stored, masked record from). */
+export type NormalizedPayoutAccount =
+  | { method: 'BANK_ACCOUNT'; accountHolderName: string; accountNumber: string; ifsc: string }
+  | { method: 'UPI'; accountHolderName: string; upiId: string };
+
+const optString = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+
+/**
+ * PUT /vendor/payout-account — the shared rules (validatePayoutAccountInput) as VALIDATION_FAILED
+ * naming the field. Returns trimmed / normalised values (digits only, IFSC upper-case).
+ */
+export function validatePayoutAccount(input: PayoutAccountInput): NormalizedPayoutAccount {
+  const raw: Partial<Record<keyof PayoutAccountInput, unknown>> = input && typeof input === 'object' ? input : {};
+  const clean: PayoutAccountInput = {
+    method: (optString(raw.method) ?? '') as PayoutAccountInput['method'],
+    accountHolderName: optString(raw.accountHolderName) ?? '',
+    accountNumber: optString(raw.accountNumber),
+    ifsc: optString(raw.ifsc),
+    upiId: optString(raw.upiId),
+  };
+  const result = validatePayoutAccountInput(clean);
+  if (!result.ok) {
+    const v = new Validator();
+    v.add(result.field, result.reason === 'REQUIRED' ? `${PAYOUT_FIELD_LABELS[result.field]} is required` : PAYOUT_INVALID_MESSAGES[result.field]);
+    v.throwIfInvalid();
+  }
+  const accountHolderName = clean.accountHolderName.trim();
+  return clean.method === 'BANK_ACCOUNT'
+    ? { method: 'BANK_ACCOUNT', accountHolderName, accountNumber: (clean.accountNumber ?? '').replace(/\s+/g, ''), ifsc: (clean.ifsc ?? '').trim().toUpperCase() }
+    : { method: 'UPI', accountHolderName, upiId: (clean.upiId ?? '').trim() };
 }

@@ -34,7 +34,8 @@ import {
 } from './text';
 import { fakeGstin, VENDOR_SEEDS, type VendorSeed } from './vendors';
 import { buildCommerceSeed, chargingPartnerFields } from './commerce';
-import { CHARGING_PLANS } from './partners';
+import { CHARGING_PLANS, PARTNER_SEEDS } from './partners';
+import { buildPayoutAccounts } from './payout-accounts';
 
 const DAY_MS = 86_400_000;
 const MIN_MS = 60_000;
@@ -613,6 +614,15 @@ export function createSeedDataset(opts: SeedOptions = {}): SeedDataset {
 
   const users = buildUsers(seed, vendorsByCode, nowMs);
   const commerce = buildCommerceSeed(seed, nowMs, vendors, stations, users.find((u) => u.role === 'DRIVER'));
+  const allByCode = new Map<string, Vendor>();
+  for (const v of vendors) {
+    const code = VENDOR_SEEDS.find((vs) => stableId(seed, 'vendor', vs.code) === v.id)?.code;
+    if (code) allByCode.set(code, v);
+  }
+  for (const ps of PARTNER_SEEDS) {
+    const v = commerce.partnerVendors.find((x) => x.id === stableId(seed, 'vendor', ps.code));
+    if (v) allByCode.set(ps.code, v);
+  }
   return {
     vendors: [...vendors, ...commerce.partnerVendors],
     stations,
@@ -626,6 +636,8 @@ export function createSeedDataset(opts: SeedOptions = {}): SeedDataset {
     bookings: commerce.bookings,
     ledger: commerce.ledger,
     payouts: commerce.payouts,
+    serviceReviews: commerce.serviceReviews,
+    payoutAccounts: buildPayoutAccounts(seed, allByCode, nowMs),
   };
 }
 

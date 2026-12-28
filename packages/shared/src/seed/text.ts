@@ -121,3 +121,109 @@ export const DESCRIPTIONS: Record<VenueType, readonly string[]> = {
     'Charging in the hospital visitor parking. Please prioritise emergency vehicles.',
   ],
 };
+
+/** Ratings band of a partner-service review comment pool. */
+export type ServiceReviewTone = 'positive' | 'mixed' | 'negative';
+
+/**
+ * Short driver comments on completed partner-service bookings, by category and tone
+ * (positive = 4–5 stars, mixed = 3, negative = 1–2). All fictional.
+ */
+export const SERVICE_REVIEW_COMMENTS: Record<
+  'BATTERY_SWAP' | 'EV_SERVICE' | 'HOME_CHARGER_INSTALL' | 'ROADSIDE_ASSISTANCE' | 'EV_RENTAL' | 'INSURANCE' | 'ACCESSORIES' | 'GENERIC',
+  Record<ServiceReviewTone, readonly string[]>
+> = {
+  BATTERY_SWAP: {
+    positive: [
+      'Swap done in 3 minutes flat. Back on the road for my next delivery.',
+      'Kiosk was easy to use and the new pack showed 100%. Very handy.',
+      'I use this daily for food deliveries, saves me so much time.',
+      'Quick and smooth. The attendant helped me the first time.',
+      'Fully charged pack, zero waiting. Exactly what I needed.',
+      'Good coverage near my area, never waited more than 5 mins.',
+    ],
+    mixed: [
+      'Swap was fine but the kiosk ran out of packs, had to wait 15 mins.',
+      'Okay service. App showed the station open but the shutter was down.',
+    ],
+    negative: ['Pack I got was only at 80%. Not what I paid for.', 'Kiosk kept rejecting my battery, finally the attendant did it manually.'],
+  },
+  EV_SERVICE: {
+    positive: [
+      'Technician knew EVs well and explained the battery report clearly.',
+      'Picked up and dropped the car on time. Car came back washed too!',
+      'Transparent pricing, no surprise charges. Will book again.',
+      'Very professional. They kept me updated on WhatsApp throughout.',
+      'Brake noise is gone. Good job by the team.',
+      'Done within the promised time. Waiting area was comfortable.',
+      'Doorstep service saved me half a day. Highly recommend.',
+    ],
+    mixed: ['Work was good but they were 40 minutes late for the slot.', 'Service okay, but I had to call twice to get an update.'],
+    negative: ['Car was ready a day late and nobody called to inform. Not happy.', 'Charged extra for a filter I did not ask for.'],
+  },
+  HOME_CHARGER_INSTALL: {
+    positive: [
+      'Neat wiring, and the electrician even helped me set up the app.',
+      'Installation done in one visit. Our society secretary was impressed!',
+      'Survey was thorough, they checked the earthing properly.',
+      'Charger working perfectly since the install. Clean job, no mess left.',
+      'Team handled the RWA paperwork too. Big relief.',
+    ],
+    mixed: ['Install was fine but took two visits because of a missing MCB.', 'Good work, though they left some cable scraps behind.'],
+    negative: ['Electrician did not turn up for the first slot. Had to rebook.'],
+  },
+  ROADSIDE_ASSISTANCE: {
+    positive: [
+      'Van reached me in 35 minutes on the ORR. Lifesaver!',
+      'Got enough charge to reach the next station. Very polite driver.',
+      'Flatbed came quickly and they handled the car carefully.',
+      'Called at 11 pm and they still came. Thank you so much.',
+      'Live tracking was accurate and the technician was very helpful.',
+    ],
+    mixed: ['Help came, but it took over an hour. It was raining badly though.'],
+    negative: ['Waited nearly 2 hours for the tow. Too slow for an emergency.'],
+  },
+  EV_RENTAL: {
+    positive: [
+      'Car was clean and charged to 90% as promised. Smooth pickup.',
+      'Great for a weekend trip, the highway chargers on the route worked fine.',
+      'Hassle-free booking and return. Scooter was in good condition.',
+      'First time driving an EV, the team explained everything patiently.',
+      'Good value compared to a cab for the whole day.',
+    ],
+    mixed: ['Car was fine but pickup took 30 minutes because of paperwork.'],
+    negative: ['Battery was only at 60% at pickup. Had to charge before leaving.'],
+  },
+  INSURANCE: {
+    positive: [
+      'Policy issued within minutes. Simple process, no paperwork.',
+      'Agent explained the battery cover clearly. Good value.',
+      'My cable theft claim was settled in a week. Impressed.',
+      'Much cheaper than the dealer quote for the same cover.',
+    ],
+    mixed: ['Policy is fine, but the PDF came only the next day.'],
+    negative: ['Too many follow-up calls after buying the policy.'],
+  },
+  ACCESSORIES: {
+    positive: [
+      'Cable is sturdy and well made. Delivered in two days.',
+      'Works perfectly on my home socket. Good build quality.',
+      'Exactly as described, and the carry bag is a nice touch.',
+      'Fast delivery and very well packed.',
+      'Fits my wall perfectly, the cables are finally organised.',
+    ],
+    mixed: ['Product is good but delivery took a day longer than promised.'],
+    negative: ['Dust caps were missing from the kit. Support is checking.'],
+  },
+  GENERIC: {
+    positive: [
+      'Good experience overall, will recommend to friends.',
+      'Paid from the wallet and the booking was confirmed instantly.',
+      'Smooth from booking to completion.',
+      'Polite staff and right on time.',
+      'Value for money.',
+    ],
+    mixed: ['Decent, but there is room for improvement.'],
+    negative: ['Not worth the price this time.'],
+  },
+};

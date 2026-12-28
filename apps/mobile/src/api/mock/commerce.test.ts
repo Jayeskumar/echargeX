@@ -351,13 +351,13 @@ describe('mock commerce — bookings & partner portal', () => {
     expect((await api.vendorPortal.earnings()).effectiveRatePct).toBe(3.5);
   });
 
-  it('persists commerce collections under the v2 schema', async () => {
+  it('persists commerce collections under the current (v3) schema', async () => {
     const { api, signIn, storage, controls } = setup();
     await signIn('driver@echargex.demo');
     await api.wallet.topUp({ amountMinor: 100_00, method: 'CARD' });
     await controls.flush();
     expect(storage.map.has(storageKey('ledger'))).toBe(true);
-    expect(storageKey('wallets')).toContain('.v2.');
+    expect(storageKey('wallets')).toContain('.v3.');
     const wallets = JSON.parse(storage.map.get(storageKey('wallets'))!) as { balanceMinor: number }[];
     expect(wallets.some((w) => w.balanceMinor === 1_600_00)).toBe(true);
   });

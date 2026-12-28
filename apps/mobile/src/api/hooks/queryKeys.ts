@@ -34,9 +34,11 @@ export const queryKeys = {
     earningsAll: ['vendorPortal', 'earnings'] as const,
     earnings: (days: number) => ['vendorPortal', 'earnings', days] as const,
     payouts: ['vendorPortal', 'payouts'] as const,
+    payoutAccount: ['vendorPortal', 'payoutAccount'] as const,
   },
   admin: {
     all: ['admin'] as const,
+    vendorsAll: ['admin', 'vendors'] as const,
     vendors: (status?: VendorStatus) => ['admin', 'vendors', status ?? 'ALL'] as const,
     stats: ['admin', 'stats'] as const,
     revenueAll: ['admin', 'revenue'] as const,
@@ -46,8 +48,10 @@ export const queryKeys = {
   commissionPlans: ['commissionPlans'] as const,
   services: {
     all: ['services'] as const,
+    searchAll: ['services', 'search'] as const,
     search: (q: ServiceSearchQuery) => ['services', 'search', q] as const,
     detail: (id: UUID) => ['services', 'detail', id] as const,
+    reviews: (id: UUID) => ['services', 'reviews', id] as const,
   },
   wallet: {
     all: ['wallet'] as const,
@@ -63,6 +67,7 @@ export const queryKeys = {
   bookings: {
     all: ['bookings'] as const,
     list: ['bookings', 'list'] as const,
+    detail: (id: UUID) => ['bookings', 'detail', id] as const,
   },
 };
 

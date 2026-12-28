@@ -1,7 +1,12 @@
 import type {
   ApiKey,
+  ChangeCommissionPlanRequest,
   ChargingSession,
   CommissionPlan,
+  PayoutAccount,
+  PayoutAccountInput,
+  ServiceReview,
+  ServiceReviewInput,
   CreateBookingRequest,
   Payout,
   PartnerService,
@@ -101,6 +106,8 @@ export interface EChargeXApi {
     commissionPlans(): Promise<CommissionPlan[]>;
     searchServices(query: ServiceSearchQuery): Promise<Paginated<PartnerService>>;
     getService(id: UUID): Promise<PartnerService>;
+    /** Published reviews of a service, newest first. */
+    serviceReviews(serviceId: UUID, page?: number): Promise<Paginated<ServiceReview>>;
   };
 
   /** Super app: driver wallet, charging sessions and service bookings (signed-in users). */
@@ -124,7 +131,10 @@ export interface EChargeXApi {
   bookings: {
     create(req: CreateBookingRequest): Promise<ServiceBooking>;
     list(page?: number): Promise<Paginated<ServiceBooking>>;
+    get(id: UUID): Promise<ServiceBooking>;
     cancel(id: UUID): Promise<ServiceBooking>;
+    /** Rate a COMPLETED booking (once). Updates the service's rating. */
+    review(id: UUID, input: ServiceReviewInput): Promise<ServiceBooking>;
   };
 
   me: {
@@ -165,6 +175,11 @@ export interface EChargeXApi {
     updateBookingStatus(id: UUID, req: UpdateBookingStatusRequest): Promise<ServiceBooking>;
     earnings(days?: number): Promise<VendorEarnings>;
     payouts(): Promise<Payout[]>;
+    /** Self-serve plan switch; rules in canChangePlanSelfServe (409 CONFLICT when blocked). */
+    changeCommissionPlan(req: ChangeCommissionPlanRequest): Promise<Vendor>;
+    /** null when the partner has not added one yet. */
+    getPayoutAccount(): Promise<PayoutAccount | null>;
+    setPayoutAccount(input: PayoutAccountInput): Promise<PayoutAccount>;
   };
 
   admin: {

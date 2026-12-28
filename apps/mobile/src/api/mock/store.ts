@@ -4,7 +4,8 @@
  * - Each collection is stored under its own AsyncStorage key ("ecx.mockdb.v<schema>.<collection>")
  *   so a write only rewrites what changed.
  * - Loaded lazily into memory once; writes are write-through with a short debounce.
- * - A schema bump (MOCK_DB_SCHEMA_VERSION) discards old data and re-seeds.
+ * - A schema bump (MOCK_DB_SCHEMA_VERSION) discards old data and re-seeds. Auth sessions of users
+ *   that still exist after re-seeding are carried over, so an app upgrade doesn't sign anyone out.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -17,6 +18,8 @@ import {
   type ChargingSession,
   type LedgerEntry,
   type PartnerService,
+  type PayoutAccount,
+  type ServiceReview,
   type SeedWalletTransaction,
   type ServiceBooking,
   type Wallet,
@@ -31,8 +34,11 @@ import {
 import { hashPassword, sha256Hex } from './crypto';
 
 export const MOCK_DB_PREFIX = 'ecx.mockdb.';
-/** v2: super-app commerce collections (services, wallets, charging sessions, bookings, ledger). */
-export const MOCK_DB_SCHEMA_VERSION = 2;
+/**
+ * v2: super-app commerce collections (services, wallets, charging sessions, bookings, ledger).
+ * v3: service reviews, payout accounts, booking timelines, synthetic driver count.
+ */
+export const MOCK_DB_SCHEMA_VERSION = 3;
 
 export interface MockUserRecord extends User {
   passwordHash: string;
@@ -58,6 +64,11 @@ export interface MockMeta {
   seededAt: string;
   /** Grid cells ("lat,lng" rounded to 0.1°) for which nearby stations were generated. */
   generatedCells: string[];
+  /**
+   * Seeded drivers that are not on-device accounts (synthetic customers and station reviewers).
+   * apps/api seeds them as DRIVER users, so admin stats add them to the driver count.
+   */
+  syntheticDriverCount: number;
 }
 
 export interface MockDbData {
@@ -81,6 +92,10 @@ export interface MockDbData {
   bookings: ServiceBooking[];
   /** Partner ledger (newest first). Payouts are derived from it (see buildPayouts). */
   ledger: LedgerEntry[];
+  /** Reviews of completed service bookings (newest first); also embedded as `booking.review`. */
+  serviceReviews: ServiceReview[];
+  /** At most one per vendor. Masked only: full account numbers / UPI ids are never stored. */
+  payoutAccounts: PayoutAccount[];
 }
 
 export type Collection = keyof MockDbData;
@@ -100,6 +115,8 @@ const COLLECTIONS: Collection[] = [
   'chargingSessions',
   'bookings',
   'ledger',
+  'serviceReviews',
+  'payoutAccounts',
 ];
 
 /** Subset of the AsyncStorage API the store needs (injectable for tests). */
@@ -190,8 +207,15 @@ export function buildSeedDb(seed: number, now: Date): MockDbData {
         },
       ]
     : [];
+  const syntheticDriverIds = new Set([...data.customers.map((c) => c.id), ...data.reviews.map((r) => r.userId)].filter((id) => !userIds.has(id)));
   return {
-    meta: { schemaVersion: MOCK_DB_SCHEMA_VERSION, seed, seededAt: now.toISOString(), generatedCells: [] },
+    meta: {
+      schemaVersion: MOCK_DB_SCHEMA_VERSION,
+      seed,
+      seededAt: now.toISOString(),
+      generatedCells: [],
+      syntheticDriverCount: syntheticDriverIds.size,
+    },
     vendors: data.vendors,
     stations: data.stations,
     reviews: data.reviews,
@@ -208,8 +232,23 @@ export function buildSeedDb(seed: number, now: Date): MockDbData {
     chargingSessions: data.sessions.filter((x) => userIds.has(x.userId)),
     bookings: data.bookings,
     ledger: data.ledger,
+    serviceReviews: data.serviceReviews,
+    payoutAccounts: data.payoutAccounts,
   };
 }
+
+const isSessionRecord = (v: unknown): v is SessionRecord => {
+  if (!v || typeof v !== 'object') return false;
+  const r = v as Record<string, unknown>;
+  return (
+    typeof r.accessToken === 'string' &&
+    typeof r.refreshToken === 'string' &&
+    typeof r.userId === 'string' &&
+    typeof r.accessExpiresAt === 'number' &&
+    typeof r.refreshExpiresAt === 'number' &&
+    typeof r.createdAt === 'number'
+  );
+};
 
 export interface MockStoreOptions {
   storage?: KeyValueStorage;
@@ -281,12 +320,45 @@ export class MockStore {
     } catch (e) {
       this.onError('Demo database unreadable — re-seeding', e);
     }
+    const legacySessions = await this.readLegacySessions();
     await this.removeStaleVersions();
     const db = buildSeedDb(this.seed, this.now());
+    if (legacySessions.length) {
+      // Upgraded from an older schema: seeded user ids are stable, so keep those users signed in.
+      const userIds = new Set(db.users.map((u) => u.id));
+      const t = this.now().getTime();
+      db.sessions = legacySessions.filter((s) => userIds.has(s.userId) && s.refreshExpiresAt > t);
+    }
     this.data = db;
     COLLECTIONS.forEach((c) => this.dirty.add(c));
     await this.flush();
     return db;
+  }
+
+  /** Auth sessions stored by an older schema version with the same seed (newest version first). */
+  private async readLegacySessions(): Promise<SessionRecord[]> {
+    try {
+      const all = await this.storage.getAllKeys();
+      const prefix = `${MOCK_DB_PREFIX}v`;
+      const versions = all
+        .filter((k) => k.startsWith(prefix) && k.endsWith('.meta'))
+        .map((k) => Number(k.slice(prefix.length, -'.meta'.length)))
+        .filter((v) => Number.isInteger(v) && v < MOCK_DB_SCHEMA_VERSION)
+        .sort((a, b) => b - a);
+      for (const version of versions) {
+        const entries = new Map(await this.storage.multiGet([storageKey('meta', version), storageKey('sessions', version)]));
+        const metaRaw = entries.get(storageKey('meta', version));
+        const sessionsRaw = entries.get(storageKey('sessions', version));
+        if (!metaRaw || !sessionsRaw) continue;
+        const meta = JSON.parse(metaRaw) as Partial<MockMeta>;
+        if (meta.seed !== this.seed) continue;
+        const sessions: unknown = JSON.parse(sessionsRaw);
+        return Array.isArray(sessions) ? sessions.filter(isSessionRecord) : [];
+      }
+    } catch (e) {
+      this.onError('Could not read sessions from older demo data', e);
+    }
+    return [];
   }
 
   private async removeStaleVersions(): Promise<void> {

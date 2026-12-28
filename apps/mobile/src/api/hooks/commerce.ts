@@ -1,8 +1,12 @@
 import type {
   BookingStatus,
+  ChangeCommissionPlanRequest,
   ChargingSession,
   CreateBookingRequest,
+  PayoutAccountInput,
+  ServiceBooking,
   ServiceInput,
+  ServiceReviewInput,
   ServiceSearchQuery,
   StartSessionRequest,
   TopUpRequest,
@@ -55,6 +59,18 @@ export function useService(id: UUID | undefined) {
     queryKey: queryKeys.services.detail(id ?? ''),
     queryFn: () => getApi().marketplace.getService(id!),
     enabled: !!id,
+    staleTime: 60_000,
+  });
+}
+
+/** Published reviews of a service, newest first (20 per page). */
+export function useServiceReviews(serviceId?: UUID) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.services.reviews(serviceId ?? ''),
+    queryFn: ({ pageParam }) => getApi().marketplace.serviceReviews(serviceId!, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    enabled: !!serviceId,
     staleTime: 60_000,
   });
 }
@@ -192,6 +208,34 @@ export function useBookings() {
   });
 }
 
+/** One of the signed-in driver's bookings (timeline, review). */
+export function useBooking(id?: UUID) {
+  const signedIn = useSessionStore(selectIsSignedIn);
+  return useQuery({
+    queryKey: queryKeys.bookings.detail(id ?? ''),
+    queryFn: () => getApi().bookings.get(id!),
+    enabled: signedIn && !!id,
+  });
+}
+
+/** Rate a COMPLETED booking (once). Refreshes the booking, the service's rating and its reviews. */
+export function useReviewBooking() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: UUID; input: ServiceReviewInput }) => getApi().bookings.review(id, input),
+    onSuccess: (booking: ServiceBooking) => {
+      qc.setQueryData(queryKeys.bookings.detail(booking.id), booking);
+      qc.invalidateQueries({ queryKey: queryKeys.bookings.list });
+      qc.invalidateQueries({ queryKey: queryKeys.services.detail(booking.serviceId) });
+      qc.invalidateQueries({ queryKey: queryKeys.services.searchAll });
+      qc.invalidateQueries({ queryKey: queryKeys.services.reviews(booking.serviceId) });
+      qc.invalidateQueries({ queryKey: queryKeys.vendorPortal.bookingsAll });
+      // The partner's overall rating includes its services' ratings.
+      qc.invalidateQueries({ queryKey: queryKeys.vendors.detail(booking.vendorId) });
+    },
+  });
+}
+
 function onBookingChanged(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: queryKeys.bookings.all });
   qc.invalidateQueries({ queryKey: queryKeys.wallet.all });
@@ -304,6 +348,47 @@ export function useVendorEarnings(days = 30) {
 export function useVendorPayouts() {
   const isVendor = useIsVendor();
   return useQuery({ queryKey: queryKeys.vendorPortal.payouts, queryFn: () => getApi().vendorPortal.payouts(), enabled: isVendor });
+}
+
+/**
+ * Self-serve plan switch (see canChangePlanSelfServe). A blocked switch rejects with 409 CONFLICT;
+ * read the reason / cooldown date with `getPlanChangeBlock(error)` from '@/api/errors'.
+ */
+export function useChangeCommissionPlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (req: ChangeCommissionPlanRequest) => getApi().vendorPortal.changeCommissionPlan(req),
+    onSuccess: (vendor) => {
+      qc.setQueryData(queryKeys.vendorPortal.vendor, vendor);
+      qc.invalidateQueries({ queryKey: queryKeys.vendorPortal.vendor });
+      qc.invalidateQueries({ queryKey: queryKeys.vendorPortal.earningsAll });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.vendorsAll });
+      qc.invalidateQueries({ queryKey: queryKeys.vendors.detail(vendor.id) });
+    },
+  });
+}
+
+/** The partner's payout destination (masked); null until one is added. VENDOR_ADMIN only. */
+export function usePayoutAccount(opts: { enabled?: boolean } = {}) {
+  const isVendor = useIsVendor();
+  return useQuery({
+    queryKey: queryKeys.vendorPortal.payoutAccount,
+    queryFn: () => getApi().vendorPortal.getPayoutAccount(),
+    enabled: isVendor && (opts.enabled ?? true),
+  });
+}
+
+/** Adds or replaces the payout account. VALIDATION_FAILED names the field (method, ifsc, …). */
+export function useSetPayoutAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PayoutAccountInput) => getApi().vendorPortal.setPayoutAccount(input),
+    onSuccess: (account) => {
+      qc.setQueryData(queryKeys.vendorPortal.payoutAccount, account);
+      qc.invalidateQueries({ queryKey: queryKeys.vendorPortal.payoutAccount });
+      qc.invalidateQueries({ queryKey: queryKeys.vendorPortal.earningsAll });
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

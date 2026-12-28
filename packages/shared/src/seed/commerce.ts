@@ -18,6 +18,7 @@ import {
   type Payout,
   type PaymentMethod,
   type ServiceBooking,
+  type ServiceReview,
   type Wallet,
   type WalletTransaction,
   type WalletTxnType,
@@ -28,6 +29,7 @@ import { hashString, mulberry32, uuidV4 } from '../ids';
 import { buildPayouts, DAY_MS, planOf } from './ledger';
 import { DEMO_PASSWORD } from './password';
 import { DEMO_SERVICE_PARTNER_CODE, PARTNER_SEEDS, SEED_CITIES, type PartnerSeed, type SeedCity } from './partners';
+import { attachServiceReviews, ratingFromServices } from './service-reviews';
 import { REVIEWER_NAMES } from './text';
 import { fakeGstin } from './vendors';
 
@@ -48,6 +50,8 @@ export interface CommerceSeed {
   walletTransactions: SeedWalletTransaction[];
   sessions: ChargingSession[];
   bookings: ServiceBooking[];
+  /** Reviews of COMPLETED bookings (newest first); each is also embedded as `booking.review`. */
+  serviceReviews: ServiceReview[];
   ledger: LedgerEntry[];
   payouts: Payout[];
 }
@@ -144,12 +148,6 @@ function buildServices(seed: number, ps: PartnerSeed, vendor: Vendor, nowMs: num
   });
 }
 
-function partnerRating(services: PartnerService[]): RatingSummary {
-  const count = services.reduce((n, s) => n + s.rating.count, 0);
-  if (count === 0) return { average: 0, count: 0 };
-  return { average: round1(services.reduce((n, s) => n + s.rating.average * s.rating.count, 0) / count), count };
-}
-
 function buildCustomers(seed: number, nowMs: number): (User & { password: string })[] {
   return REVIEWER_NAMES.slice(0, 36).map((name, i) => {
     const rng = new Rng(hashString(`${seed}:customer:${i}`));
@@ -212,7 +210,7 @@ export function buildCommerceSeed(
     const vendor = buildPartnerVendor(seed, ps, nowMs);
     const own = buildServices(seed, ps, vendor, nowMs);
     vendor.serviceCount = own.filter((s) => s.isPublished).length;
-    vendor.rating = partnerRating(own);
+    vendor.rating = ratingFromServices(own);
     partnerVendors.push(vendor);
     services.push(...own);
   }
@@ -353,8 +351,19 @@ export function buildCommerceSeed(
       currency: service.currency,
       paymentStatus: 'PAID',
       createdAt: iso(createdMs),
-      updatedAt: iso(status === 'CONFIRMED' ? createdMs : Math.min(nowMs, scheduledMs + (service.durationMinutes ?? 30) * MIN_MS)),
+      updatedAt: iso(createdMs),
     };
+    // Timeline (own PRNG stream so the rest of the history stays put).
+    const tl = new Rng(hashString(`${seed}:booking-timeline:${key}`));
+    if (status === 'COMPLETED') {
+      const startedMs = scheduledMs + tl.int(0, 15) * MIN_MS;
+      const plannedMs = Math.round((service.durationMinutes ?? 30) * (0.9 + tl.float() * 0.35)) * MIN_MS;
+      // Long rentals that would end in the future were returned early.
+      const completedMs = Math.min(startedMs + plannedMs, nowMs - tl.int(20, 90) * MIN_MS);
+      booking.startedAt = iso(startedMs);
+      booking.completedAt = iso(Math.max(startedMs + MIN_MS, completedMs));
+      booking.updatedAt = booking.completedAt;
+    }
     if (['EV_SERVICE', 'HOME_CHARGER_INSTALL', 'ROADSIDE_ASSISTANCE'].includes(service.category)) {
       booking.address = `${rng.pick(ADDRESSES)}, ${service.serviceArea}`;
     }
@@ -371,10 +380,14 @@ export function buildCommerceSeed(
       points: pointsFor(service.priceMinor),
     });
     if (status === 'CANCELLED') {
-      // Cancelled well ahead of the slot → full refund (> 2 h before).
+      // Cancelled well ahead of the slot → full refund (> 2 h before). Partner cancellations are
+      // always refunded too.
       const cancelMs = Math.min(scheduledMs - 3 * HOUR_MS, createdMs + rng.int(1, 6) * HOUR_MS);
       booking.paymentStatus = 'REFUNDED';
       booking.updatedAt = iso(Math.max(createdMs + MIN_MS, cancelMs));
+      booking.cancelledAt = booking.updatedAt;
+      booking.cancelledBy = tl.chance(0.2) ? 'PARTNER' : 'DRIVER';
+      booking.refundedMinor = service.priceMinor;
       events.push({
         at: Math.max(createdMs + MIN_MS, cancelMs),
         seq: seq++,
@@ -417,6 +430,10 @@ export function buildCommerceSeed(
       pushBooking(`upcoming:${vendor.id}:${k}`, service, pickCustomer(), scheduledMs, createdMs, 'CONFIRMED');
     }
   }
+
+  // --- reviews of completed bookings (and the ratings they feed) ---------------
+  const serviceReviews = attachServiceReviews(seed, nowMs, bookings, services, demoDriver?.id);
+  for (const vendor of partnerVendors) vendor.rating = ratingFromServices(services.filter((s) => s.vendorId === vendor.id));
 
   // --- replay money events per user (chronological) -------------------------
   events.sort((a, b) => a.at - b.at || a.seq - b.seq);
@@ -525,6 +542,7 @@ export function buildCommerceSeed(
     walletTransactions,
     sessions,
     bookings,
+    serviceReviews,
     ledger,
     payouts: buildPayouts(ledger, nowMs),
   };

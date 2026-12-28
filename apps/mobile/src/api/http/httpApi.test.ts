@@ -1,6 +1,6 @@
 import type { AuthTokens } from '@echargex/shared';
 
-import { ApiError } from '../errors';
+import { ApiError, getPlanChangeBlock } from '../errors';
 import type { AuthBridge } from '../types';
 import { buildQuery, createHttpApi } from './index';
 
@@ -292,5 +292,105 @@ describe('http adapter — super app (commerce) endpoints', () => {
     await expect(api.sessions.start({ connectorId: 'c1' })).rejects.toMatchObject({ code: 'CONNECTOR_UNAVAILABLE' });
     fetchMock.mockResolvedValueOnce(respond({ status: 402, raw: 'Payment Required' }));
     await expect(api.bookings.create({ serviceId: 's', scheduledAt: '2027-01-01T00:00:00Z' })).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+  });
+});
+
+describe('http adapter — reviews, booking detail, plan change & payout account', () => {
+  const page = { items: [], page: 1, pageSize: 20, total: 0, hasMore: false };
+
+  it('maps the new endpoints', async () => {
+    const { api } = setup();
+    fetchMock.mockImplementation(async () => respond({ body: page }));
+    const bankInput = { method: 'BANK_ACCOUNT' as const, accountHolderName: 'Voltaro Energy Pvt Ltd', accountNumber: '50100123456789', ifsc: 'HDFC0001234' };
+    const cases: [() => Promise<unknown>, string, string, unknown?][] = [
+      [() => api.marketplace.serviceReviews('s 1'), 'GET', '/services/s%201/reviews?page=1&pageSize=20'],
+      [() => api.marketplace.serviceReviews('s1', 3), 'GET', '/services/s1/reviews?page=3&pageSize=20'],
+      [() => api.bookings.get('b 1'), 'GET', '/me/bookings/b%201'],
+      [() => api.bookings.review('b1', { rating: 4, comment: 'Neat job' }), 'POST', '/me/bookings/b1/review', { rating: 4, comment: 'Neat job' }],
+      [() => api.vendorPortal.changeCommissionPlan({ plan: 'STARTER' }), 'PUT', '/vendor/commission-plan', { plan: 'STARTER' }],
+      [() => api.vendorPortal.getPayoutAccount(), 'GET', '/vendor/payout-account'],
+      [() => api.vendorPortal.setPayoutAccount(bankInput), 'PUT', '/vendor/payout-account', bankInput],
+    ];
+    for (const [i, [fn, method, path, body]] of cases.entries()) {
+      await fn();
+      const [url, init] = call(i);
+      expect(`${init.method} ${url}`).toBe(`${method} ${BASE}${path}`);
+      expect(headersOf(i).Authorization).toBe('Bearer at1');
+      if (body !== undefined) expect(JSON.parse(init.body as string)).toEqual(body);
+    }
+  });
+
+  it('service reviews are public: no token needed', async () => {
+    const { api } = setup(null);
+    fetchMock.mockResolvedValueOnce(respond({ body: page }));
+    expect(await api.marketplace.serviceReviews('s1')).toEqual(page);
+    expect(headersOf(0).Authorization).toBeUndefined();
+  });
+
+  it('payout account: 200 null or 204 mean "none yet"', async () => {
+    const { api } = setup();
+    fetchMock.mockResolvedValueOnce(respond({ body: null }));
+    expect(await api.vendorPortal.getPayoutAccount()).toBeNull();
+    fetchMock.mockResolvedValueOnce(respond({ status: 204 }));
+    expect(await api.vendorPortal.getPayoutAccount()).toBeNull();
+    const account = { vendorId: 'v1', method: 'UPI', accountHolderName: 'MotoMend', upiIdMasked: 'mo****@okicici', status: 'VERIFIED', updatedAt: '2026-12-01T00:00:00.000Z' };
+    fetchMock.mockResolvedValueOnce(respond({ body: account }));
+    expect(await api.vendorPortal.getPayoutAccount()).toEqual(account);
+  });
+
+  it('surfaces problem-details extension members as ApiError.details (plan cooldown)', async () => {
+    const { api } = setup();
+    fetchMock.mockResolvedValueOnce(
+      respond({
+        status: 409,
+        body: {
+          type: 'https://api.echargex.app/problems/conflict',
+          title: 'Conflict',
+          status: 409,
+          code: 'CONFLICT',
+          detail: 'You can switch plans once every 30 days.',
+          traceId: 't-9',
+          reason: 'COOLDOWN',
+          availableAt: '2027-01-17T10:00:00.000Z',
+        },
+      }),
+    );
+    const err = (await api.vendorPortal.changeCommissionPlan({ plan: 'GROWTH' }).catch((e: unknown) => e)) as ApiError;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ code: 'CONFLICT', status: 409, message: 'You can switch plans once every 30 days.', traceId: 't-9' });
+    expect(err.details).toEqual({ reason: 'COOLDOWN', availableAt: '2027-01-17T10:00:00.000Z' });
+    expect(getPlanChangeBlock(err)).toEqual({ reason: 'COOLDOWN', availableAt: '2027-01-17T10:00:00.000Z', cooldownDays: 30 });
+
+    // Nested `extensions` are flattened; plain errors have empty details.
+    fetchMock.mockResolvedValueOnce(respond({ status: 409, body: { code: 'CONFLICT', title: 'Conflict', status: 409, extensions: { reason: 'NEGOTIATED_RATE' } } }));
+    const nested = (await api.vendorPortal.changeCommissionPlan({ plan: 'GROWTH' }).catch((e: unknown) => e)) as ApiError;
+    expect(nested.details).toEqual({ reason: 'NEGOTIATED_RATE' });
+    expect(getPlanChangeBlock(nested)).toEqual({ reason: 'NEGOTIATED_RATE', cooldownDays: 30 });
+    fetchMock.mockResolvedValueOnce(respond({ status: 409, raw: 'Conflict' }));
+    const bare = (await api.bookings.review('b1', { rating: 5 }).catch((e: unknown) => e)) as ApiError;
+    expect(bare.details).toEqual({});
+    expect(getPlanChangeBlock(bare)).toBeNull();
+  });
+
+  it('maps review / payout validation errors with their fields', async () => {
+    const { api } = setup();
+    fetchMock.mockResolvedValueOnce(
+      respond({ status: 400, body: { code: 'VALIDATION_FAILED', title: 'Validation failed', status: 400, errors: [{ field: 'ifsc', message: 'Enter a valid IFSC' }] } }),
+    );
+    await expect(api.vendorPortal.setPayoutAccount({ method: 'BANK_ACCOUNT', accountHolderName: 'X Y', accountNumber: '123456789', ifsc: 'BAD' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [{ field: 'ifsc', message: 'Enter a valid IFSC' }],
+    });
+    fetchMock.mockResolvedValueOnce(respond({ status: 404, body: { code: 'NOT_FOUND', title: 'Resource not found', status: 404 } }));
+    await expect(api.bookings.get('someone-elses')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+});
+
+describe('getPlanChangeBlock', () => {
+  it('ignores other errors and unknown reasons', () => {
+    expect(getPlanChangeBlock(new Error('x'))).toBeNull();
+    expect(getPlanChangeBlock(new ApiError('FORBIDDEN', 'no', { details: { reason: 'COOLDOWN' } }))).toBeNull();
+    expect(getPlanChangeBlock(new ApiError('CONFLICT', 'no', { details: { reason: 'SOMETHING_ELSE' } }))).toBeNull();
+    expect(getPlanChangeBlock(new ApiError('CONFLICT', 'same', { details: { reason: 'SAME_PLAN', availableAt: 'not a date' } }))).toEqual({ reason: 'SAME_PLAN', cooldownDays: 30 });
   });
 });

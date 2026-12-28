@@ -8,7 +8,7 @@
  *
  * All vendor names are fictional. All data is synthetic.
  */
-import type { ChargingSession, LedgerEntry, PartnerService, Payout, ServiceBooking, Wallet } from '../commerce';
+import type { ChargingSession, LedgerEntry, PartnerService, Payout, PayoutAccount, ServiceBooking, ServiceReview, Wallet } from '../commerce';
 import type { GeoPoint, Review, Station, User, Vendor } from '../domain';
 import type { SeedWalletTransaction } from './commerce';
 
@@ -30,12 +30,25 @@ export interface SeedDataset {
   walletTransactions: SeedWalletTransaction[];
   /** ~60 days of COMPLETED charging sessions (newest first). */
   sessions: ChargingSession[];
-  /** Past COMPLETED/CANCELLED and upcoming CONFIRMED bookings (newest first). */
+  /**
+   * Past COMPLETED/CANCELLED and upcoming CONFIRMED bookings (newest first), with timeline fields
+   * (startedAt/completedAt, cancelledAt/cancelledBy/refundedMinor) and `review` when rated.
+   */
   bookings: ServiceBooking[];
   /** Partner ledger (newest first); netMinor = gross - commission - taxOnCommission per row. */
   ledger: LedgerEntry[];
   /** Weekly payouts: PAID for past weeks, SCHEDULED for the current (and not-yet-paid previous) week. */
   payouts: Payout[];
+  /**
+   * Driver reviews of ~45% of the COMPLETED bookings (newest first; the same objects as
+   * `booking.review`). Service rating summaries are all-time and always count at least these.
+   */
+  serviceReviews: ServiceReview[];
+  /**
+   * One VERIFIED payout account per APPROVED vendor, except two small STARTER brands
+   * (SEED_VENDORS_WITHOUT_PAYOUT_ACCOUNT). Holds only last 4 digits / masked UPI ids.
+   */
+  payoutAccounts: PayoutAccount[];
 }
 
 export interface SeedOptions {
@@ -56,6 +69,8 @@ export { GSTIN_PATTERN, gstinCheckChar } from './vendors';
 export { DEMO_DRIVER_BALANCE_MINOR, HISTORY_DAYS } from './commerce';
 export type { SeedWalletTransaction } from './commerce';
 export { CHARGING_PLANS, DEMO_SERVICE_PARTNER_CODE, PARTNER_SEEDS, SEED_CITIES } from './partners';
+export { DEMO_UNREVIEWED_RECENT, ratingFromServices, SEED_REVIEW_SHARE } from './service-reviews';
+export { SEED_VENDORS_WITHOUT_PAYOUT_ACCOUNT } from './payout-accounts';
 export type { PartnerSeed, SeedCity, ServiceSeed } from './partners';
 export {
   buildPayouts,
