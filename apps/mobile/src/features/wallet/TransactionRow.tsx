@@ -1,13 +1,15 @@
 import type { WalletTransaction, WalletTxnType } from '@echargex/shared';
 import { format } from 'date-fns';
 import React, { memo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Icon, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 import { formatMoneyMinor, formatSignedMoneyMinor } from './money';
+import { transactionHref } from './transactionLinks';
 
 export const TXN_ICON: Record<WalletTxnType, string> = {
   TOP_UP: 'wallet-plus-outline',
@@ -33,11 +35,22 @@ export const TransactionRow = memo(function TransactionRow({ txn }: { txn: Walle
   const credit = txn.amountMinor > 0;
   const amount = formatSignedMoneyMinor(txn.amountMinor, txn.currency);
   const when = formatTxnDate(txn.createdAt);
+  const href = transactionHref(txn);
+  const label = tr('wallet.txnA11y', { type: tr(`wallet.txnType.${txn.type}`), description: txn.description, amount, when });
   return (
-    <View
+    <Pressable
       accessible
-      accessibilityLabel={tr('wallet.txnA11y', { type: tr(`wallet.txnType.${txn.type}`), description: txn.description, amount, when })}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingVertical: t.spacing.md }}
+      disabled={!href}
+      accessibilityRole={href ? 'button' : undefined}
+      accessibilityLabel={label}
+      onPress={href ? () => router.push(href) : undefined}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.spacing.md,
+        paddingVertical: t.spacing.md,
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
       <View
         style={{
@@ -67,6 +80,6 @@ export const TransactionRow = memo(function TransactionRow({ txn }: { txn: Walle
           {tr('wallet.balanceAfter', { amount: formatMoneyMinor(txn.balanceAfterMinor, txn.currency) })}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 });

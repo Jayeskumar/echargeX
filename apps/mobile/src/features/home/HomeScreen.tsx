@@ -24,6 +24,7 @@ import { useTheme } from '@/theme';
 
 import { greetingKey } from './greeting';
 import { NearbyChargerCard } from './NearbyChargerCard';
+import { RateServicePrompt } from './RateServicePrompt';
 
 /** Quick actions, in order, mapped onto partner categories (labels are short, metadata drives icons). */
 export const QUICK_ACTIONS: readonly { category: PartnerCategory; labelKey: string }[] = [
@@ -84,7 +85,7 @@ export default function HomeScreen() {
             <Text variant="callout" color="textMuted">
               {tr(greetingKey(new Date().getHours()))}
             </Text>
-            <Text variant="h1" accessibilityRole="header" numberOfLines={1}>
+            <Text variant="h1" accessibilityRole="header" numberOfLines={2}>
               {firstName ? tr('home.hello', { name: firstName }) : tr('home.welcome')}
             </Text>
           </View>
@@ -133,6 +134,9 @@ export default function HomeScreen() {
             </Card>
           )}
         </Animated.View>
+
+        {/* ---- Rate a completed service (subtle, once) ---- */}
+        {signedIn ? <RateServicePrompt style={section} /> : null}
 
         {/* ---- Quick actions ---- */}
         <Animated.View entering={enter(2)} style={[section, { gap: t.spacing.md }]}>

@@ -1,28 +1,29 @@
 import type { ChargingSession, ServiceBooking, WalletTransaction } from '@echargex/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useMemo } from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, View, type ListRenderItem } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, View, type ListRenderItem } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getErrorMessage } from '@/api/errors';
-import { useBookings, useCancelBooking, useSessions, useWalletTransactions } from '@/api/hooks';
+import { useBookings, useSessions, useWalletTransactions } from '@/api/hooks';
 import { EmptyState, ErrorState, SegmentedTabs, SkeletonListItem, Text } from '@/components/ui';
 import { isLiveSession } from '@/features/charging/chargingLogic';
 import { SessionRow } from '@/features/charging/SessionRow';
 import { SignInPrompt } from '@/features/driver/kit/SignInPrompt';
-import { BookingRow, isRefundableCancel } from '@/features/services/BookingRow';
-import { formatMoneyMinor } from '@/features/wallet/money';
+import { BookingRow } from '@/features/services/BookingRow';
+import { RateServiceSheet } from '@/features/services/RateServiceSheet';
+import { useCancelBookingFlow } from '@/features/services/useCancelBookingFlow';
 import { TransactionRow } from '@/features/wallet/TransactionRow';
 import { haptics } from '@/services/haptics';
 import { selectIsSignedIn, useSessionStore } from '@/stores/session';
-import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 
 export type ActivityTab = 'sessions' | 'bookings' | 'wallet';
 const TABS: readonly ActivityTab[] = ['sessions', 'bookings', 'wallet'];
 const isTab = (v: unknown): v is ActivityTab => typeof v === 'string' && (TABS as readonly string[]).includes(v);
+
+const openBooking = (b: ServiceBooking) => router.push({ pathname: '/bookings/[id]', params: { id: b.id } });
 
 const openSession = (s: ChargingSession) =>
   router.push(isLiveSession(s) ? { pathname: '/charge/session/[id]', params: { id: s.id } } : { pathname: '/charge/receipt/[id]', params: { id: s.id } });
@@ -140,45 +141,24 @@ function SessionsList() {
 function BookingsList() {
   const { t: tr } = useTranslation('driver');
   const q = useBookings();
-  const cancel = useCancelBooking();
+  const { confirmCancel, cancellingId } = useCancelBookingFlow();
+  const [rating, setRating] = useState<ServiceBooking | null>(null);
   const items = useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data]);
-  const onCancel = useCallback(
-    (b: ServiceBooking) => {
-      const amount = formatMoneyMinor(b.amountMinor, b.currency);
-      Alert.alert(tr('activity.cancelTitle'), isRefundableCancel(b) ? tr('activity.cancelRefund', { amount }) : tr('activity.cancelNoRefund'), [
-        { text: tr('activity.keepBooking'), style: 'cancel' },
-        {
-          text: tr('activity.cancelBooking'),
-          style: 'destructive',
-          onPress: () =>
-            cancel.mutate(b.id, {
-              onSuccess: (res) => {
-                haptics.success();
-                toast.success(res.paymentStatus === 'REFUNDED' ? tr('activity.cancelledRefunded', { amount }) : tr('activity.cancelled'));
-              },
-              onError: (e) => {
-                haptics.error();
-                toast.error(getErrorMessage(e));
-              },
-            }),
-        },
-      ]);
-    },
-    [cancel, tr],
-  );
-  const cancellingId = cancel.isPending ? cancel.variables : undefined;
   const renderItem: ListRenderItem<ServiceBooking> = useCallback(
-    ({ item }) => <BookingRow booking={item} onCancel={onCancel} cancelling={cancellingId === item.id} />,
-    [onCancel, cancellingId],
+    ({ item }) => <BookingRow booking={item} onPress={openBooking} onCancel={confirmCancel} onRate={setRating} cancelling={cancellingId === item.id} />,
+    [confirmCancel, cancellingId],
   );
   return (
-    <InfiniteList
-      testID="activity-bookings"
-      query={q}
-      items={items}
-      renderItem={renderItem}
-      empty={<EmptyState icon="calendar-blank-outline" title={tr('activity.bookingsEmptyTitle')} message={tr('activity.bookingsEmptyMessage')} actionLabel={tr('activity.browseServices')} onAction={() => router.push('/services')} />}
-    />
+    <>
+      <InfiniteList
+        testID="activity-bookings"
+        query={q}
+        items={items}
+        renderItem={renderItem}
+        empty={<EmptyState icon="calendar-blank-outline" title={tr('activity.bookingsEmptyTitle')} message={tr('activity.bookingsEmptyMessage')} actionLabel={tr('activity.browseServices')} onAction={() => router.push('/services')} />}
+      />
+      <RateServiceSheet booking={rating} onClose={() => setRating(null)} />
+    </>
   );
 }
 

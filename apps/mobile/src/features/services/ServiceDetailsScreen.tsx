@@ -1,13 +1,13 @@
-import { PARTNER_CATEGORY_META } from '@echargex/shared';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import { PARTNER_CATEGORY_META, type PartnerService } from '@echargex/shared';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/errors';
-import { useService } from '@/api/hooks';
-import { Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, RatingStars, Screen, Skeleton, Text } from '@/components/ui';
+import { useService, useServiceReviews } from '@/api/hooks';
+import { Badge, Banner, Button, Card, Divider, EmptyState, ErrorState, Icon, RatingStars, Screen, SectionHeader, Skeleton, Text } from '@/components/ui';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { formatMoneyMinor } from '@/features/wallet/money';
 import { TopUpSheet } from '@/features/wallet/TopUpSheet';
@@ -16,6 +16,10 @@ import { formatDistance, formatRating } from '@/utils/format';
 
 import { BookingSheet } from './BookingSheet';
 import { formatDuration, ServiceThumb } from './ServiceCard';
+import { ServiceRatingSummary, ServiceReviewItem } from './ServiceReviewItem';
+
+/** How many reviews the details page previews before "See all reviews". */
+export const REVIEW_PREVIEW_COUNT = 3;
 
 /** Partner service details: brand, price, duration, rating, area → Book. */
 export default function ServiceDetailsScreen() {
@@ -23,6 +27,7 @@ export default function ServiceDetailsScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
   const query = useService(id);
+  const reviews = useServiceReviews(id);
   const requireAuth = useRequireAuth();
   const [booking, setBooking] = useState(false);
   const [topUp, setTopUp] = useState<number | null>(null);
@@ -60,7 +65,10 @@ export default function ServiceDetailsScreen() {
       edges={['bottom']}
       testID="service-details"
       refreshing={query.isRefetching}
-      onRefresh={() => query.refetch()}
+      onRefresh={() => {
+        void query.refetch();
+        void reviews.refetch();
+      }}
       footer={
         meta.bookable ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg }}>
@@ -141,6 +149,7 @@ export default function ServiceDetailsScreen() {
             <Perk icon="calendar-remove-outline" text={tr('booking.cancelPolicy')} />
           </View>
         </Card>
+        <ReviewsSection service={s} reviews={reviews} />
         {!meta.bookable ? <Text variant="callout" color="textMuted">{tr('services.notBookable')}</Text> : null}
       </View>
       <BookingSheet
@@ -160,6 +169,53 @@ export default function ServiceDetailsScreen() {
         onSuccess={() => setTimeout(() => setBooking(true), 450)}
       />
     </Screen>
+  );
+}
+
+/** Rating summary + the latest few reviews, with "See all reviews". */
+function ReviewsSection({ service, reviews }: { service: PartnerService; reviews: ReturnType<typeof useServiceReviews> }) {
+  const t = useTheme();
+  const { t: tr } = useTranslation('driver');
+  const latest = useMemo(() => (reviews.data?.pages[0]?.items ?? []).slice(0, REVIEW_PREVIEW_COUNT), [reviews.data]);
+  const total = reviews.data?.pages[0]?.total ?? 0;
+  const openAll = () => router.push({ pathname: '/services/[id]/reviews', params: { id: service.id } });
+  return (
+    <View style={{ gap: t.spacing.md }} testID="service-reviews">
+      <SectionHeader title={tr('serviceReviews.title')} />
+      <Card padding="lg">
+        <View style={{ gap: t.spacing.sm }}>
+          <ServiceRatingSummary rating={service.rating} />
+          {reviews.isPending ? (
+            <View accessible accessibilityLabel={tr('kit.loading')} style={{ gap: t.spacing.sm, paddingTop: t.spacing.sm }}>
+              <Skeleton height={16} width="60%" />
+              <Skeleton height={14} width="90%" />
+            </View>
+          ) : reviews.isError ? (
+            <Banner tone="danger" icon="alert-circle-outline" message={tr('serviceReviews.error')} actionLabel={tr('serviceReviews.retry')} onAction={() => void reviews.refetch()} />
+          ) : latest.length === 0 ? (
+            <Text variant="callout" color="textMuted">
+              {tr('serviceReviews.noneMessage')}
+            </Text>
+          ) : (
+            latest.map((r) => (
+              <View key={r.id}>
+                <Divider />
+                <ServiceReviewItem review={r} />
+              </View>
+            ))
+          )}
+          {latest.length > 0 ? (
+            <Button
+              testID="service-reviews-all"
+              variant="outline"
+              title={total > latest.length ? tr('serviceReviews.seeAllCount', { count: total }) : tr('serviceReviews.seeAll')}
+              rightIcon="chevron-right"
+              onPress={openAll}
+            />
+          ) : null}
+        </View>
+      </Card>
+    </View>
   );
 }
 

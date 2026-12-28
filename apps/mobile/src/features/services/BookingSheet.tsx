@@ -19,6 +19,7 @@ import { logger } from '@/services/logger';
 import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 
+import { bookingReference } from './bookingDetails';
 import { buildBookingDays, firstDayWithSlots, makeBookingSchema, requiresAddress, type BookingFormValues } from './bookingLogic';
 import { SlotPicker } from './SlotPicker';
 
@@ -91,15 +92,25 @@ export function BookingSheet({ service, visible, onClose, onNeedTopUp }: Booking
         footer={
           <View style={{ gap: t.spacing.sm }}>
             <Button
+              testID="booking-view-details"
+              title={tr('booking.viewBooking')}
+              leftIcon="calendar-check-outline"
+              size="lg"
+              onPress={() => {
+                const id = confirmed.id;
+                close();
+                router.push({ pathname: '/bookings/[id]', params: { id } });
+              }}
+            />
+            <Button
               testID="booking-view"
               title={tr('booking.viewBookings')}
-              size="lg"
+              variant="ghost"
               onPress={() => {
                 close();
                 router.navigate({ pathname: '/activity', params: { tab: 'bookings' } });
               }}
             />
-            <Button title={tr('booking.done')} variant="ghost" onPress={close} />
           </View>
         }
       >
@@ -118,7 +129,7 @@ export function BookingSheet({ service, visible, onClose, onNeedTopUp }: Booking
           <View style={{ gap: t.spacing.md }}>
             <Line label={tr('booking.paid')} value={formatMoneyMinor(confirmed.amountMinor, confirmed.currency)} strong />
             <Divider />
-            <Line label={tr('booking.reference')} value={confirmed.id.slice(0, 8).toUpperCase()} />
+            <Line label={tr('booking.reference')} value={bookingReference(confirmed.id)} />
             {confirmed.address ? (
               <>
                 <Divider />

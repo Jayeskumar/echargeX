@@ -437,6 +437,7 @@
     "reference": "Reference",
     "address": "Address",
     "viewBookings": "View my bookings",
+    "viewBooking": "View booking",
     "done": "Done",
     "cancelPolicy": "Free cancellation up to 2 hours before your slot.",
     "errors": {
@@ -477,5 +478,97 @@
     "cancelNoRefund": "Your slot is less than 2 hours away, so this booking is not refundable.",
     "cancelled": "Booking cancelled",
     "cancelledRefunded": "Booking cancelled · {{amount}} refunded"
+  },
+  "bookingDetails": {
+    "title": "Booking",
+    "guestTitle": "Sign in to see this booking",
+    "guestMessage": "Bookings are tied to your eChargeX account.",
+    "notFoundTitle": "We couldn't find this booking",
+    "notFoundMessage": "It may have been removed, or it belongs to another account.",
+    "viewService": "View service",
+    "viewServiceA11y": "View {{title}} by {{vendor}}",
+    "statusTitle": "Status",
+    "timelineA11y": "Booking status timeline",
+    "steps": {
+      "booked": "Booked",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "stepHint": {
+      "booked": "Paid from your wallet and confirmed with {{vendor}}",
+      "scheduled": "{{vendor}} starts at your slot, {{when}}",
+      "inProgress": "{{vendor}} is working on it",
+      "completed": "Job done",
+      "awaitCompletion": "You can rate the service once it's done"
+    },
+    "cancelledByYou": "Cancelled by you",
+    "cancelledByPartner": "Cancelled by {{vendor}}",
+    "cancelledGeneric": "Booking cancelled",
+    "refundedToWallet": "{{amount}} refunded to your wallet",
+    "noRefund": "not refunded (less than 2 hours before the slot)",
+    "detailsTitle": "Details",
+    "slot": "Date & time",
+    "address": "Address",
+    "notes": "Notes for the partner",
+    "reference": "Reference",
+    "paymentTitle": "Payment",
+    "amountPaid": "Amount paid",
+    "refund": "Refunded to wallet",
+    "rate": "Rate this service",
+    "rateShort": "Rate",
+    "rateA11y": "Rate {{title}}",
+    "cancelA11y": "Cancel booking for {{title}}",
+    "rowHint": "Opens booking details",
+    "youRated": "You rated it {{rating}}/5",
+    "yourReview": "Your review",
+    "yourReviewA11y": "Your review: {{rating}} out of 5 stars, {{when}}. {{comment}}",
+    "reviewedWhen": "Reviewed {{when}}"
+  },
+  "rateService": {
+    "title": "Rate this service",
+    "question": "How was {{vendor}}?",
+    "ratingLabel": "Your rating",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "hints": {
+      "1": "Poor",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Very good",
+      "5": "Excellent"
+    },
+    "pickRating": "Tap a star to rate",
+    "commentLabel": "Comment (optional)",
+    "commentPlaceholder": "What went well? What could be better?",
+    "counter": "{{count}}/{{max}}",
+    "submit": "Submit review",
+    "thanks": "Thanks! Your review is live.",
+    "alreadyRated": "You've already rated this booking.",
+    "errors": {
+      "rating": "Pick a star rating",
+      "tooLong": "Keep it under {{max}} characters"
+    },
+    "guidelines": "Other drivers see your first name and last initial."
+  },
+  "serviceReviews": {
+    "title": "Reviews",
+    "screenTitle": "Reviews",
+    "seeAll": "See all reviews",
+    "seeAllCount": "See all {{count}} reviews",
+    "basedOn_one": "Based on {{count}} review",
+    "basedOn_other": "Based on {{count}} reviews",
+    "noneTitle": "No reviews yet",
+    "noneMessage": "Drivers can rate this service after a completed booking.",
+    "error": "Couldn't load reviews.",
+    "retry": "Try again",
+    "itemA11y": "{{author}}, {{rating}} out of 5 stars, {{when}}. {{comment}}",
+    "summaryA11y": "Rated {{rating}} out of 5 from {{count}} reviews"
+  },
+  "ratePrompt": {
+    "title": "How was {{service}}?",
+    "message": "Rate {{vendor}} to help other drivers.",
+    "action": "Rate it",
+    "dismiss": "Dismiss rating reminder"
   }
 }
