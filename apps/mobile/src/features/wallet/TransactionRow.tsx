@@ -10,6 +10,7 @@ import { useTheme } from '@/theme';
 
 import { formatMoneyMinor, formatSignedMoneyMinor } from './money';
 import { transactionHref } from './transactionLinks';
+import { transactionTitle } from './transactionText';
 
 export const TXN_ICON: Record<WalletTxnType, string> = {
   TOP_UP: 'wallet-plus-outline',
@@ -36,7 +37,8 @@ export const TransactionRow = memo(function TransactionRow({ txn }: { txn: Walle
   const amount = formatSignedMoneyMinor(txn.amountMinor, txn.currency);
   const when = formatTxnDate(txn.createdAt);
   const href = transactionHref(txn);
-  const label = tr('wallet.txnA11y', { type: tr(`wallet.txnType.${txn.type}`), description: txn.description, amount, when });
+  const { title, typed } = transactionTitle(txn, tr);
+  const label = tr('wallet.txnA11y', { type: tr(`wallet.txnType.${txn.type}`), description: title, amount, when });
   return (
     <Pressable
       accessible
@@ -66,10 +68,10 @@ export const TransactionRow = memo(function TransactionRow({ txn }: { txn: Walle
       </View>
       <View style={{ flex: 1, gap: t.spacing.xxs }}>
         <Text variant="bodyStrong" numberOfLines={2}>
-          {txn.description}
+          {title}
         </Text>
         <Text variant="caption" color="textMuted">
-          {tr(`wallet.txnType.${txn.type}`)} · {when}
+          {typed ? when : `${tr(`wallet.txnType.${txn.type}`)} · ${when}`}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: t.spacing.xxs }}>

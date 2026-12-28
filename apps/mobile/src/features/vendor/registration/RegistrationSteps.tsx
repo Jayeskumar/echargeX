@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { useCommissionPlans } from '@/api/hooks';
 import { Avatar, Badge, Banner, Button, Card, FadeInUp, FormTextField, Icon, Screen, SectionHeader, Text } from '@/components/ui';
 import { env } from '@/config/env';
+import { useEnumLabels } from '@/i18n/enums';
 import { logger } from '@/services/logger';
 import { useTheme } from '@/theme';
 
@@ -528,6 +529,7 @@ export function ReviewStep({
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
   const { t: tc } = useTranslation('common');
+  const enums = useEnumLabels();
   const { control, handleSubmit } = useForm<ReviewValues>({
     resolver: zodResolver(reviewSchema),
     defaultValues: { acceptTerms: false },
@@ -565,7 +567,7 @@ export function ReviewStep({
         <SummaryRow label={tr('fields.country')} value={c.name} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs, marginTop: t.spacing.sm }}>
           {business.categories.map((k) => (
-            <Badge key={k} icon={PARTNER_CATEGORY_META[k].icon} label={tr(`categories.${k}.label`, { defaultValue: PARTNER_CATEGORY_META[k].label })} tone="brand" size="sm" />
+            <Badge key={k} icon={PARTNER_CATEGORY_META[k].icon} label={enums.partnerCategory(k)} tone="brand" size="sm" />
           ))}
         </View>
       </Card>

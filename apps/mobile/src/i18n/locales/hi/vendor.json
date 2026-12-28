@@ -604,40 +604,6 @@
     "goBack": "वापस जाएँ",
     "close": "बंद करें"
   },
-  "categories": {
-    "CHARGING_NETWORK": {
-      "label": "चार्जिंग नेटवर्क",
-      "description": "पब्लिक या सेमी-पब्लिक चार्जिंग स्टेशन"
-    },
-    "BATTERY_SWAP": {
-      "label": "बैटरी स्वैप",
-      "description": "2/3-व्हीलर और फ़्लीट के लिए स्वैप स्टेशन"
-    },
-    "EV_SERVICE": {
-      "label": "EV सर्विस और रिपेयर",
-      "description": "सर्विसिंग, डायग्नॉस्टिक्स और रिपेयर"
-    },
-    "HOME_CHARGER_INSTALL": {
-      "label": "होम चार्जर इंस्टॉलेशन",
-      "description": "वॉलबॉक्स की सप्लाई और इंस्टॉलेशन"
-    },
-    "ROADSIDE_ASSISTANCE": {
-      "label": "रोडसाइड असिस्टेंस",
-      "description": "मोबाइल चार्जिंग, टोइंग और रास्ते में मदद"
-    },
-    "EV_RENTAL": {
-      "label": "EV रेंटल",
-      "description": "घंटे और दिन के हिसाब से इलेक्ट्रिक गाड़ी किराए पर"
-    },
-    "INSURANCE": {
-      "label": "EV इंश्योरेंस",
-      "description": "गाड़ी और बैटरी के इंश्योरेंस प्लान"
-    },
-    "ACCESSORIES": {
-      "label": "एक्सेसरीज़",
-      "description": "केबल, अडैप्टर और पोर्टेबल चार्जर"
-    }
-  },
   "plans": {
     "perMonth": "{{amount}}/महीना",
     "noMonthlyFee": "कोई मासिक फ़ीस नहीं",

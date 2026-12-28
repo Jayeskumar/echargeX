@@ -1,9 +1,9 @@
 import { PARTNER_CATEGORIES, PARTNER_CATEGORY_META, type PartnerCategory } from '@echargex/shared';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Icon, PressableScale, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { haptics } from '@/services/haptics';
 import { useTheme } from '@/theme';
 
@@ -23,15 +23,15 @@ export function toggleCategory(value: readonly PartnerCategory[], c: PartnerCate
 /** Multi-select grid of partner categories (icon, label, one-line description). */
 export function CategoryGrid({ value, onChange, error, testID }: CategoryGridProps) {
   const t = useTheme();
-  const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   return (
     <View style={{ gap: t.spacing.sm }} testID={testID}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }}>
         {PARTNER_CATEGORIES.map((c) => {
           const meta = PARTNER_CATEGORY_META[c];
           const selected = value.includes(c);
-          const label = tr(`categories.${c}.label`, { defaultValue: meta.label });
-          const description = tr(`categories.${c}.description`, { defaultValue: meta.description });
+          const label = enums.partnerCategory(c);
+          const description = enums.partnerCategoryDescription(c);
           const accent = t.colors.category[c];
           return (
             <PressableScale

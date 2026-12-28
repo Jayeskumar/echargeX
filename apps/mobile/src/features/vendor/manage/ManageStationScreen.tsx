@@ -1,4 +1,4 @@
-import { CONNECTOR_STATUS_META, summarizeAvailability, type Connector, type ConnectorStatus, type Station } from '@echargex/shared';
+import { summarizeAvailability, type Connector, type ConnectorStatus, type Station } from '@echargex/shared';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/api/errors';
 import { useDeleteStation, useSetConnectorStatus, useUpdateStation, useVendorStation } from '@/api/hooks/vendor';
 import { resolvePhoto } from '@/assets/images';
 import { Badge, Banner, Button, Card, ErrorState, LoadingState, RatingStars, Screen, SectionHeader, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { haptics } from '@/services/haptics';
 import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
@@ -37,6 +38,7 @@ export function ManageStationScreen({ id }: { id: string | undefined }) {
 function ManageStation({ station, refreshing, onRefresh }: { station: Station; refreshing: boolean; onRefresh: () => void }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const setStatus = useSetConnectorStatus();
   const update = useUpdateStation();
   const del = useDeleteStation();
@@ -55,13 +57,13 @@ function ManageStation({ station, refreshing, onRefresh }: { station: Station; r
           onSuccess: () => haptics.success(),
           onError: (e) => {
             haptics.error();
-            toast.error(tr('manage.statusFailed', { status: CONNECTOR_STATUS_META[status].label, reason: getErrorMessage(e) }));
+            toast.error(tr('manage.statusFailed', { status: enums.connectorStatus(status), reason: getErrorMessage(e) }));
           },
           onSettled: () => setBusyConnector(null),
         },
       );
     },
-    [setStatus, station.id, tr],
+    [enums, setStatus, station.id, tr],
   );
 
   const togglePublish = () => {

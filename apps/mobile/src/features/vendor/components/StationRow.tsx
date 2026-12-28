@@ -1,4 +1,4 @@
-import { STATION_AVAILABILITY_META, summarizeAvailability, type Station } from '@echargex/shared';
+import { summarizeAvailability, type Station } from '@echargex/shared';
 import { Image } from 'expo-image';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,14 +6,16 @@ import { View } from 'react-native';
 
 import { resolvePhoto } from '@/assets/images';
 import { Badge, Card, Icon, StatusDot, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 import { formatRating } from '@/utils/format';
 
 export const StationRow = React.memo(function StationRow({ station, onPress }: { station: Station; onPress: (id: string) => void }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const avail = summarizeAvailability(station.connectors);
-  const availLabel = STATION_AVAILABILITY_META[avail.status].label;
+  const availLabel = enums.stationAvailability(avail.status);
   const photo = station.photos[0];
   const published = station.isPublished;
   const a11y = [

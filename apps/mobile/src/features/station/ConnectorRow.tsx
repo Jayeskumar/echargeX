@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Icon, StatusDot, Text, useStatusColor } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 import { formatCurrency, formatPower, formatRelativeTime } from '@/utils/format';
 
@@ -13,8 +14,10 @@ import { TariffBreakdown } from './TariffBreakdown';
 export const ConnectorRow = memo(function ConnectorRow({ connector }: { connector: Connector }) {
   const t = useTheme();
   const { t: tr } = useTranslation('station');
+  const enums = useEnumLabels();
   const meta = CONNECTOR_META[connector.type];
   const statusMeta = CONNECTOR_STATUS_META[connector.status];
+  const statusLabel = enums.connectorStatus(connector.status);
   const statusColor = useStatusColor(connector.status);
   const updated = formatRelativeTime(connector.lastStatusAt);
   const power = formatPower(connector.maxPowerKw);
@@ -31,7 +34,7 @@ export const ConnectorRow = memo(function ConnectorRow({ connector }: { connecto
           type: meta.label,
           powerType: POWER_TYPE_META[connector.powerType].label,
           power,
-          status: statusMeta.label,
+          status: statusLabel,
           time: updated,
           price,
         })}
@@ -74,7 +77,7 @@ export const ConnectorRow = memo(function ConnectorRow({ connector }: { connecto
           >
             <StatusDot status={connector.status} size={8} />
             <Text variant="captionStrong" color={t.colors.toneFg[statusMeta.tone]}>
-              {statusMeta.label}
+              {statusLabel}
             </Text>
           </View>
           {updated ? (

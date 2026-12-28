@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Badge, Button, FormTextField, IconButton, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 
 import { ChoiceChips } from '../components/FormBits';
@@ -32,6 +33,7 @@ export interface ConnectorEditorProps {
 export const ConnectorEditor = React.memo(function ConnectorEditor({ index, control, setValue, getValues, onRemove, onDuplicate }: ConnectorEditorProps) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const type = useWatch({ control, name: `connectors.${index}.type` });
   const powerType = useWatch({ control, name: `connectors.${index}.powerType` });
   const id = useWatch({ control, name: `connectors.${index}.id` });
@@ -92,7 +94,7 @@ export const ConnectorEditor = React.memo(function ConnectorEditor({ index, cont
         value={type}
         onChange={onTypeChange}
         options={CONNECTOR_TYPES.map((ct) => ({ value: ct, label: CONNECTOR_META[ct].short ?? CONNECTOR_META[ct].label, icon: CONNECTOR_META[ct].icon }))}
-        helper={CONNECTOR_META[type].description}
+        helper={enums.connectorDescription(type)}
       />
       <Controller
         control={control}
@@ -185,7 +187,7 @@ export const ConnectorEditor = React.memo(function ConnectorEditor({ index, cont
           <Text variant="caption" color="textMuted">
             {tr('form.connectors.liveStatus')}
           </Text>
-          <Badge size="sm" label={CONNECTOR_STATUS_META[status].label} tone={CONNECTOR_STATUS_META[status].tone} icon={CONNECTOR_STATUS_META[status].icon} />
+          <Badge size="sm" label={enums.connectorStatus(status)} tone={CONNECTOR_STATUS_META[status].tone} icon={CONNECTOR_STATUS_META[status].icon} />
           <Text variant="caption" color="textSubtle" style={{ flexBasis: '100%' }}>
             {tr('form.connectors.liveStatusHelp')}
           </Text>
@@ -199,7 +201,7 @@ export const ConnectorEditor = React.memo(function ConnectorEditor({ index, cont
               label={tr('form.connectors.initialStatus')}
               value={value}
               onChange={onChange}
-              options={EDITABLE_STATUSES.map((s) => ({ value: s, label: CONNECTOR_STATUS_META[s].label, icon: CONNECTOR_STATUS_META[s].icon }))}
+              options={EDITABLE_STATUSES.map((s) => ({ value: s, label: enums.connectorStatus(s), icon: CONNECTOR_STATUS_META[s].icon }))}
             />
           )}
         />

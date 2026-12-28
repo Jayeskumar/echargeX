@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PARTNER_CATEGORY_META, type PartnerService, type ServiceBooking } from '@echargex/shared';
+import type { PartnerService, ServiceBooking } from '@echargex/shared';
 import { format } from 'date-fns';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -13,6 +13,8 @@ import { useCreateBooking, useWallet } from '@/api/hooks';
 import { Banner, Button, Card, Divider, FormTextField, Icon, Sheet, Text } from '@/components/ui';
 import { sessionErrorKind } from '@/features/charging/chargingLogic';
 import { formatMoneyMinor } from '@/features/wallet/money';
+import { useEnumLabels } from '@/i18n/enums';
+import { useDevanagariUI } from '@/i18n/script';
 import { analytics } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
 import { logger } from '@/services/logger';
@@ -35,6 +37,10 @@ export interface BookingSheetProps {
 export function BookingSheet({ service, visible, onClose, onNeedTopUp }: BookingSheetProps) {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
+  const enums = useEnumLabels();
+  // Mid-sentence the category reads lower-case in English; Devanagari has no case (and "EV" must stay upper-case).
+  const caseless = useDevanagariUI();
+  const categoryLabel = enums.partnerCategory(service.category);
   const wallet = useWallet();
   const create = useCreateBooking();
   const [nowMs] = useState(() => Date.now());
@@ -210,7 +216,7 @@ export function BookingSheet({ service, visible, onClose, onNeedTopUp }: Booking
         name="notes"
         testID="booking-notes"
         label={tr('booking.notes')}
-        placeholder={tr('booking.notesPlaceholder', { category: PARTNER_CATEGORY_META[service.category].label.toLowerCase() })}
+        placeholder={tr('booking.notesPlaceholder', { category: caseless ? categoryLabel : categoryLabel.toLowerCase() })}
         multiline
         numberOfLines={3}
         maxLength={500}

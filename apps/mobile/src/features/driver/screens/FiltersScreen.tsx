@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useStationSearch, useVendors } from '@/api/hooks';
 import { Button, Chip, Divider, IconButton, ListItem, Screen, Skeleton, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { analytics } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
 import { countActiveFilters, DEFAULT_FILTERS, useFiltersStore, type StationFilters } from '@/stores/filters';
@@ -35,6 +36,7 @@ const sameSet = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((x) => 
 export default function FiltersScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
+  const enums = useEnumLabels();
   const applied = useFiltersStore((s) => s.filters);
   const setFilters = useFiltersStore((s) => s.setFilters);
   const [draft, setDraft] = useState<StationFilters>(applied);
@@ -181,7 +183,7 @@ export default function FiltersScreen() {
             {AMENITIES.map((a: Amenity) => (
               <Chip
                 key={a}
-                label={AMENITY_META[a].label}
+                label={enums.amenity(a)}
                 icon={AMENITY_META[a].icon}
                 selected={draft.amenities.includes(a)}
                 onPress={() => patch({ amenities: toggle(draft.amenities, a) })}

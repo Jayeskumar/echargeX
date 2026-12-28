@@ -9,6 +9,7 @@ import { Alert, View } from 'react-native';
 import { getErrorMessage, isApiError } from '@/api/errors';
 import { useCreateStation, useMyVendor, useUpdateStation, useVendorStation } from '@/api/hooks/vendor';
 import { Banner, Button, ErrorState, FormTextField, LoadingState, Screen, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { haptics } from '@/services/haptics';
 import { logger } from '@/services/logger';
 import { useLocationStore } from '@/stores/location';
@@ -78,6 +79,7 @@ export function StationFormScreen({ stationId }: { stationId?: string }) {
 function StationForm({ station, initial, access }: { station?: Station; initial: StationFormValues; access: VendorAccess }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const isEdit = !!station;
   const create = useCreateStation();
   const update = useUpdateStation();
@@ -267,7 +269,7 @@ function StationForm({ station, initial, access }: { station?: Station; initial:
                   label={tr('form.accessType')}
                   value={value}
                   onChange={onChange}
-                  options={ACCESS_TYPES.map((a) => ({ value: a, label: ACCESS_TYPE_META[a].label, icon: ACCESS_TYPE_META[a].icon }))}
+                  options={ACCESS_TYPES.map((a) => ({ value: a, label: enums.accessType(a), icon: ACCESS_TYPE_META[a].icon }))}
                 />
               )}
             />
@@ -297,7 +299,7 @@ function StationForm({ station, initial, access }: { station?: Station; initial:
                 <ChoiceChips<Amenity>
                   value={value}
                   onChange={(a) => onChange(value.includes(a) ? value.filter((x) => x !== a) : [...value, a])}
-                  options={AMENITIES.map((a) => ({ value: a, label: AMENITY_META[a].label, icon: AMENITY_META[a].icon }))}
+                  options={AMENITIES.map((a) => ({ value: a, label: enums.amenity(a), icon: AMENITY_META[a].icon }))}
                 />
               )}
             />

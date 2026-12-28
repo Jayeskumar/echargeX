@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useServiceSearch } from '@/api/hooks';
 import { ActionGrid, ActionTile, Card, EmptyState, ErrorState, Icon, Screen, SectionHeader, Skeleton, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useLocationStore } from '@/stores/location';
 import { useTheme } from '@/theme';
 
@@ -17,6 +18,7 @@ import { ServiceCard } from './ServiceCard';
 export default function ServicesHubScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
+  const enums = useEnumLabels();
   const center = useLocationStore((s) => s.effectiveCenter);
   const featured = useServiceSearch({ lat: center.lat, lng: center.lng, radiusKm: 50, pageSize: 10 });
   const items: PartnerService[] = featured.data?.items ?? [];
@@ -42,7 +44,7 @@ export default function ServicesHubScreen() {
                 testID={`category-${c}`}
                 icon={PARTNER_CATEGORY_META[c].icon}
                 label={tr(`services.category.${c}`, { defaultValue: PARTNER_CATEGORY_META[c].label })}
-                accessibilityHint={PARTNER_CATEGORY_META[c].description}
+                accessibilityHint={enums.partnerCategoryDescription(c)}
                 category={c}
                 onPress={() => openCategory(c)}
               />

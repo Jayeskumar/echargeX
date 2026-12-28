@@ -604,40 +604,6 @@
     "goBack": "Go back",
     "close": "Close"
   },
-  "categories": {
-    "CHARGING_NETWORK": {
-      "label": "Charging network",
-      "description": "Public or semi-public charging stations"
-    },
-    "BATTERY_SWAP": {
-      "label": "Battery swap",
-      "description": "Swap stations for 2/3-wheelers and fleets"
-    },
-    "EV_SERVICE": {
-      "label": "EV service & repair",
-      "description": "Servicing, diagnostics and repairs"
-    },
-    "HOME_CHARGER_INSTALL": {
-      "label": "Home charger install",
-      "description": "Wallbox supply and installation"
-    },
-    "ROADSIDE_ASSISTANCE": {
-      "label": "Roadside assistance",
-      "description": "Mobile charging, towing and on-road help"
-    },
-    "EV_RENTAL": {
-      "label": "EV rental",
-      "description": "Hourly and daily electric vehicle rental"
-    },
-    "INSURANCE": {
-      "label": "EV insurance",
-      "description": "Vehicle and battery insurance plans"
-    },
-    "ACCESSORIES": {
-      "label": "Accessories",
-      "description": "Cables, adapters and portable chargers"
-    }
-  },
   "plans": {
     "perMonth": "{{amount}}/month",
     "noMonthlyFee": "No monthly fee",

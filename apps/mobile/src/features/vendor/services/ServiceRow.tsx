@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Badge, Card, Icon, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 import { formatRating } from '@/utils/format';
 
@@ -12,8 +13,9 @@ import { formatMinor } from '../commerce/money';
 export const ServiceRow = React.memo(function ServiceRow({ service, onPress }: { service: PartnerService; onPress: (id: string) => void }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const meta = PARTNER_CATEGORY_META[service.category];
-  const category = tr(`categories.${service.category}.label`, { defaultValue: meta.label });
+  const category = enums.partnerCategory(service.category);
   const price = formatMinor(service.priceMinor, service.currency);
   const status = service.isPublished ? tr('services.published') : tr('services.draft');
   return (

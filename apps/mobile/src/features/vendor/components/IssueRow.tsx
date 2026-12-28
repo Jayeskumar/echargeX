@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Badge, Button, Card, Icon, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 import type { Tone } from '@/theme/tokens';
 import { formatRelativeTime } from '@/utils/format';
@@ -26,7 +27,9 @@ export interface IssueRowProps {
 export const IssueRow = React.memo(function IssueRow({ issue, stationName, connectorLabel, compact, onPress, onChangeStatus, pendingStatus }: IssueRowProps) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const meta = ISSUE_CATEGORY_META[issue.category];
+  const category = enums.issueCategory(issue.category);
   const tone = STATUS_TONE[issue.status];
   const statusLabel = tr(`issues.status.${issue.status}`);
   const age = formatRelativeTime(issue.createdAt);
@@ -36,7 +39,7 @@ export const IssueRow = React.memo(function IssueRow({ issue, stationName, conne
       padding="md"
       onPress={onPress}
       testID={`issue-${issue.id}`}
-      accessibilityLabel={onPress ? `${meta.label}. ${stationName ?? ''}. ${statusLabel}. ${age}` : undefined}
+      accessibilityLabel={onPress ? `${category}. ${stationName ?? ''}. ${statusLabel}. ${age}` : undefined}
     >
       <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
         <View
@@ -54,7 +57,7 @@ export const IssueRow = React.memo(function IssueRow({ issue, stationName, conne
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm }}>
             <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={2}>
-              {meta.label}
+              {category}
             </Text>
             <Badge label={statusLabel} tone={tone} icon={STATUS_ICON[issue.status]} size="sm" />
           </View>
@@ -82,7 +85,7 @@ export const IssueRow = React.memo(function IssueRow({ issue, stationName, conne
               loading={pendingStatus === 'ACKNOWLEDGED'}
               disabled={!!pendingStatus}
               onPress={() => onChangeStatus('ACKNOWLEDGED')}
-              accessibilityLabel={tr('issues.acknowledgeA11y', { category: meta.label })}
+              accessibilityLabel={tr('issues.acknowledgeA11y', { category })}
             />
           ) : null}
           <Button
@@ -93,7 +96,7 @@ export const IssueRow = React.memo(function IssueRow({ issue, stationName, conne
             loading={pendingStatus === 'RESOLVED'}
             disabled={!!pendingStatus}
             onPress={() => onChangeStatus('RESOLVED')}
-            accessibilityLabel={tr('issues.resolveA11y', { category: meta.label })}
+            accessibilityLabel={tr('issues.resolveA11y', { category })}
           />
         </View>
       ) : null}

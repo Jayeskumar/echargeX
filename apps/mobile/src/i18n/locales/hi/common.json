@@ -41,5 +41,102 @@
     "system": "सिस्टम डिफ़ॉल्ट",
     "en": "अंग्रेज़ी",
     "hi": "हिन्दी"
+  },
+  "enums": {
+    "partnerCategory": {
+      "CHARGING_NETWORK": {
+        "label": "चार्जिंग नेटवर्क",
+        "description": "पब्लिक या सेमी-पब्लिक चार्जिंग स्टेशन"
+      },
+      "BATTERY_SWAP": {
+        "label": "बैटरी स्वैप",
+        "description": "2/3-व्हीलर और फ़्लीट के लिए स्वैप स्टेशन"
+      },
+      "EV_SERVICE": {
+        "label": "EV सर्विस और रिपेयर",
+        "description": "सर्विसिंग, डायग्नॉस्टिक्स और रिपेयर"
+      },
+      "HOME_CHARGER_INSTALL": {
+        "label": "होम चार्जर इंस्टॉलेशन",
+        "description": "वॉलबॉक्स की सप्लाई और इंस्टॉलेशन"
+      },
+      "ROADSIDE_ASSISTANCE": {
+        "label": "रोडसाइड असिस्टेंस",
+        "description": "मोबाइल चार्जिंग, टोइंग और रास्ते में मदद"
+      },
+      "EV_RENTAL": {
+        "label": "EV रेंटल",
+        "description": "घंटे और दिन के हिसाब से इलेक्ट्रिक गाड़ी किराए पर"
+      },
+      "INSURANCE": {
+        "label": "EV इंश्योरेंस",
+        "description": "गाड़ी और बैटरी के इंश्योरेंस प्लान"
+      },
+      "ACCESSORIES": {
+        "label": "एक्सेसरीज़",
+        "description": "केबल, अडैप्टर और पोर्टेबल चार्जर"
+      }
+    },
+    "connectorStatus": {
+      "AVAILABLE": "उपलब्ध",
+      "OCCUPIED": "इस्तेमाल में",
+      "RESERVED": "रिज़र्व्ड",
+      "OUT_OF_SERVICE": "सेवा से बाहर",
+      "UNKNOWN": "अज्ञात"
+    },
+    "stationAvailability": {
+      "AVAILABLE": "उपलब्ध",
+      "BUSY": "व्यस्त",
+      "OFFLINE": "ऑफ़लाइन",
+      "UNKNOWN": "अज्ञात"
+    },
+    "amenity": {
+      "RESTROOM": "टॉयलेट",
+      "CAFE": "कैफ़े",
+      "RESTAURANT": "रेस्टोरेंट",
+      "WIFI": "वाई-फ़ाई",
+      "SHOPPING": "शॉपिंग",
+      "LOUNGE": "लाउंज",
+      "ATM": "ATM",
+      "PHARMACY": "फ़ार्मेसी",
+      "HOTEL": "होटल",
+      "PLAYGROUND": "किड्स एरिया",
+      "CAR_WASH": "कार वॉश",
+      "COVERED_PARKING": "कवर्ड पार्किंग",
+      "SECURITY_24X7": "24×7 सिक्योरिटी",
+      "WHEELCHAIR_ACCESS": "व्हीलचेयर एक्सेस"
+    },
+    "accessType": {
+      "PUBLIC": "पब्लिक",
+      "CUSTOMERS_ONLY": "सिर्फ़ ग्राहकों के लिए",
+      "RESIDENTS_ONLY": "सिर्फ़ निवासियों के लिए",
+      "FLEET_ONLY": "सिर्फ़ फ़्लीट के लिए"
+    },
+    "vendorStatus": {
+      "PENDING": "वेरिफ़िकेशन बाकी है",
+      "APPROVED": "वेरिफ़ाइड",
+      "REJECTED": "अस्वीकृत",
+      "SUSPENDED": "सस्पेंड"
+    },
+    "issueCategory": {
+      "CONNECTOR_BROKEN": "कनेक्टर ख़राब / टूटा हुआ",
+      "STATION_OFFLINE": "स्टेशन काम नहीं कर रहा",
+      "WRONG_LOCATION": "मैप पर गलत लोकेशन",
+      "WRONG_PRICE": "कीमत गलत है",
+      "ACCESS_BLOCKED": "चार्जिंग की जगह ब्लॉक है / एक्सेस नहीं",
+      "PAYMENT_PROBLEM": "पेमेंट में दिक्कत",
+      "OTHER": "कुछ और"
+    },
+    "connectorDescription": {
+      "CCS2": "भारत और यूरोप में सबसे आम DC फ़ास्ट-चार्जिंग स्टैंडर्ड",
+      "CCS1": "DC फ़ास्ट चार्जिंग, उत्तरी अमेरिका",
+      "CHADEMO": "जापान का DC फ़ास्ट-चार्जिंग स्टैंडर्ड",
+      "TYPE2": "भारत और यूरोप का स्टैंडर्ड AC कनेक्टर",
+      "TYPE1": "AC कनेक्टर, उत्तरी अमेरिका और जापान",
+      "GBT_DC": "चीन का DC स्टैंडर्ड",
+      "NACS": "उत्तरी अमेरिका का चार्जिंग स्टैंडर्ड",
+      "BHARAT_AC001": "भारत का लो-पावर AC स्टैंडर्ड (3.3 kW)",
+      "BHARAT_DC001": "भारत का लो-वोल्टेज DC स्टैंडर्ड (15 kW)"
+    }
   }
 }

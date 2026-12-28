@@ -23,6 +23,7 @@ import {
   Text,
 } from '@/components/ui';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { useEnumLabels } from '@/i18n/enums';
 import { analytics } from '@/services/analytics';
 import { callPhone, openDirections } from '@/services/directions';
 import { useLocationStore } from '@/stores/location';
@@ -172,6 +173,7 @@ function StationBody({
   const updatedAt = latestStatusAt(station.connectors);
   const verifiedOperator = vendor?.status === 'APPROVED' || station.isVerified;
   const access = ACCESS_TYPE_META[station.accessType];
+  const enums = useEnumLabels();
   const active = useActiveSession().data;
   const liveHere = active?.stationId === station.id ? active : null;
   const freeCount = station.connectors.filter((c) => c.status === 'AVAILABLE').length;
@@ -352,7 +354,7 @@ function StationBody({
       <View style={section}>
         <SectionHeader title={tr('details.access')} />
         <View style={[styles.card(t), { paddingHorizontal: 0 }]}>
-          <ListItem icon={access.icon} title={tr('details.accessType')} value={access.label} />
+          <ListItem icon={access.icon} title={tr('details.accessType')} value={enums.accessType(station.accessType)} />
           <Divider inset={t.spacing.lg} />
           <ListItem
             icon="parking"

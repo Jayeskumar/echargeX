@@ -17,6 +17,7 @@ import { useVendorMap } from '@/features/station/useVendorColors';
 import { formatMoneyMinor, rewardPointsValueMinor } from '@/features/wallet/money';
 import { TopUpSheet } from '@/features/wallet/TopUpSheet';
 import { WalletBalanceCard } from '@/features/wallet/WalletBalanceCard';
+import { useEnumLabels } from '@/i18n/enums';
 import { useLocationStore } from '@/stores/location';
 import { usePreferencesStore } from '@/stores/preferences';
 import { selectIsSignedIn, useSessionStore } from '@/stores/session';
@@ -42,6 +43,7 @@ const openStation = (s: StationSearchResult) => router.push({ pathname: '/statio
 export default function HomeScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation('driver');
+  const enums = useEnumLabels();
   const insets = useSafeAreaInsets();
   const signedIn = useSessionStore(selectIsSignedIn);
   const user = useSessionStore((s) => s.user);
@@ -148,7 +150,7 @@ export default function HomeScreen() {
                 testID={`quick-${a.category}`}
                 icon={PARTNER_CATEGORY_META[a.category].icon}
                 label={tr(a.labelKey)}
-                accessibilityHint={PARTNER_CATEGORY_META[a.category].description}
+                accessibilityHint={enums.partnerCategoryDescription(a.category)}
                 category={a.category}
                 size="lg"
                 onPress={() => openCategory(a.category)}

@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/api/errors';
 import { useCommissionPlans, useSetVendorCommission } from '@/api/hooks';
 import { Badge, Button, Card, SectionHeader, SegmentedControl, Text, TextField } from '@/components/ui';
 import { formatMinor, formatPct, keepOn, partnerCategories, planById, SAMPLE_SALES_MINOR } from '@/features/vendor/commerce/money';
+import { useEnumLabels } from '@/i18n/enums';
 import { analytics } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
 import { toast } from '@/stores/toast';
@@ -17,11 +18,11 @@ import { currentCommission, MAX_OVERRIDE_PCT, overrideToText, validateOverride }
 /** Vendor categories as badges (shared by the detail screen). */
 export function CategoryBadges({ vendor }: { vendor: Pick<Vendor, 'categories'> }) {
   const t = useTheme();
-  const { t: tv } = useTranslation('vendor');
+  const enums = useEnumLabels();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs }}>
       {partnerCategories(vendor).map((c) => (
-        <Badge key={c} icon={PARTNER_CATEGORY_META[c].icon} label={tv(`categories.${c}.label`, { defaultValue: PARTNER_CATEGORY_META[c].label })} tone="brand" size="sm" />
+        <Badge key={c} icon={PARTNER_CATEGORY_META[c].icon} label={enums.partnerCategory(c)} tone="brand" size="sm" />
       ))}
     </View>
   );

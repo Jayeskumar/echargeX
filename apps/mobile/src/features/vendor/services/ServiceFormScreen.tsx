@@ -10,6 +10,7 @@ import { getErrorMessage, isApiError } from '@/api/errors';
 import { useCreateService, useDeleteService, useUpdateService, useVendorServices } from '@/api/hooks';
 import { useMyVendor } from '@/api/hooks/vendor';
 import { Banner, Button, EmptyState, ErrorState, FormTextField, LoadingState, Screen, Text } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { analytics } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
 import { logger } from '@/services/logger';
@@ -50,6 +51,7 @@ function ServiceForm({ vendor, existing }: { vendor: Vendor; existing?: PartnerS
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
   const { t: tc } = useTranslation('common');
+  const enums = useEnumLabels();
   const caps = partnerCapabilities(vendor);
   const access = vendorAccess(vendor.status);
   const create = useCreateService();
@@ -172,7 +174,7 @@ function ServiceForm({ vendor, existing }: { vendor: Vendor; existing?: PartnerS
                   helper={tr('services.categoryHelper')}
                   options={caps.bookable.map((c) => ({
                     value: c,
-                    label: tr(`categories.${c}.label`, { defaultValue: PARTNER_CATEGORY_META[c].label }),
+                    label: enums.partnerCategory(c),
                     icon: PARTNER_CATEGORY_META[c].icon,
                   }))}
                 />

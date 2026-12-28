@@ -10,6 +10,7 @@ import { formatMinor, formatMinorCompact, formatPct, toMoneyBars } from '@/featu
 import { BarChart } from '@/features/vendor/components/BarChart';
 import { ChoiceChips } from '@/features/vendor/components/FormBits';
 import { formatInt } from '@/features/vendor/format';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 
@@ -71,7 +72,7 @@ export function AdminRevenueScreen() {
 function RevenueBody({ data }: { data: PlatformRevenue }) {
   const t = useTheme();
   const { t: tr } = useTranslation('admin');
-  const { t: tv } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const cur = data.currency;
   const bars = useMemo(() => toMoneyBars(data.daily), [data.daily]);
   const cats = useMemo(() => categoryRows(data.partnersByCategory), [data.partnersByCategory]);
@@ -120,7 +121,7 @@ function RevenueBody({ data }: { data: PlatformRevenue }) {
         <SectionHeader title={tr('revenue.categoriesTitle')} subtitle={tr('revenue.categoriesSubtitle')} style={{ marginBottom: t.spacing.sm }} />
         <View style={{ gap: t.spacing.md }}>
           {cats.map((c) => {
-            const label = tv(`categories.${c.category}.label`, { defaultValue: PARTNER_CATEGORY_META[c.category].label });
+            const label = enums.partnerCategory(c.category);
             return (
               <View key={c.category} accessible accessibilityLabel={tr('revenue.categoryA11y', { label, count: c.count, share: Math.round(c.share * 100) })} style={{ gap: t.spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
@@ -149,7 +150,7 @@ function RevenueBody({ data }: { data: PlatformRevenue }) {
           </Text>
         ) : (
           data.topPartners.slice(0, 10).map((p, i) => {
-            const label = tv(`categories.${p.category}.label`, { defaultValue: PARTNER_CATEGORY_META[p.category].label });
+            const label = enums.partnerCategory(p.category);
             return (
               <View key={p.vendorId}>
                 {i > 0 ? <Divider /> : null}

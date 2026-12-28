@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Chip, Icon, Text, TextField } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { haptics } from '@/services/haptics';
 import { useTheme } from '@/theme';
 import { formatPower } from '@/utils/format';
@@ -22,6 +23,7 @@ export interface ReportIssueFormProps {
 export function ReportIssueForm({ connectors, onSubmit, submitting }: ReportIssueFormProps) {
   const t = useTheme();
   const { t: tr } = useTranslation('station');
+  const enums = useEnumLabels();
   const { control, handleSubmit, formState } = useForm<IssueFormInput, unknown, IssueFormValues>({
     resolver: zodResolver(issueSchema),
     defaultValues: { category: undefined, connectorId: undefined, description: '' },
@@ -44,6 +46,7 @@ export function ReportIssueForm({ connectors, onSubmit, submitting }: ReportIssu
             >
               {ISSUE_CATEGORIES.map((c, i) => {
                 const meta = ISSUE_CATEGORY_META[c];
+                const label = enums.issueCategory(c);
                 const selected = value === c;
                 return (
                   <Pressable
@@ -51,7 +54,7 @@ export function ReportIssueForm({ connectors, onSubmit, submitting }: ReportIssu
                     testID={`issue-${c}`}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
-                    accessibilityLabel={meta.label}
+                    accessibilityLabel={label}
                     onPress={() => {
                       haptics.selection();
                       onChange(c);
@@ -70,7 +73,7 @@ export function ReportIssueForm({ connectors, onSubmit, submitting }: ReportIssu
                   >
                     <Icon name={meta.icon} size={22} color={selected ? t.colors.toneFg.brand : t.colors.textMuted} />
                     <Text variant="body" style={{ flex: 1 }}>
-                      {meta.label}
+                      {label}
                     </Text>
                     <Icon name={selected ? 'radiobox-marked' : 'radiobox-blank'} size={22} color={selected ? t.colors.primary : t.colors.borderStrong} />
                   </Pressable>

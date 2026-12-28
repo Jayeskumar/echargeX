@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Card, Icon, StatusDot, Text, useStatusColor } from '@/components/ui';
+import { useEnumLabels } from '@/i18n/enums';
 import { useTheme } from '@/theme';
 import { formatCurrency, formatRelativeTime } from '@/utils/format';
 
@@ -14,7 +15,9 @@ export const BOARD_STATUSES: ConnectorStatus[] = ['AVAILABLE', 'OCCUPIED', 'RESE
 function StatusButton({ status, selected, busy, onPress, connectorName }: { status: ConnectorStatus; selected: boolean; busy: boolean; onPress: () => void; connectorName: string }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const meta = CONNECTOR_STATUS_META[status];
+  const label = enums.connectorStatus(status);
   const color = useStatusColor(status);
   const tone = meta.tone;
   return (
@@ -22,7 +25,7 @@ function StatusButton({ status, selected, busy, onPress, connectorName }: { stat
       testID={`status-${status}`}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, busy }}
-      accessibilityLabel={tr('manage.setStatusA11y', { status: meta.label, connector: connectorName })}
+      accessibilityLabel={tr('manage.setStatusA11y', { status: label, connector: connectorName })}
       onPress={onPress}
       style={({ pressed }) => ({
         flexBasis: '47%',
@@ -41,7 +44,7 @@ function StatusButton({ status, selected, busy, onPress, connectorName }: { stat
     >
       {busy && selected ? <ActivityIndicator size="small" color={color} /> : <Icon name={meta.icon} size={22} color={selected ? t.colors.toneFg[tone] : color} />}
       <Text variant="bodyStrong" color={selected ? t.colors.toneFg[tone] : 'text'} style={{ flex: 1 }} numberOfLines={2}>
-        {meta.label}
+        {label}
       </Text>
       {selected ? <Icon name="check" size={18} color={t.colors.toneFg[tone]} /> : null}
     </Pressable>
@@ -61,6 +64,7 @@ export const ConnectorStatusCard = React.memo(function ConnectorStatusCard({
 }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
+  const enums = useEnumLabels();
   const meta = CONNECTOR_META[connector.type];
   const name = `#${index + 1} ${connectorTitle(connector)}`;
   return (
@@ -79,7 +83,7 @@ export const ConnectorStatusCard = React.memo(function ConnectorStatusCard({
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <StatusDot status={connector.status} />
-              <Text variant="captionStrong">{CONNECTOR_STATUS_META[connector.status].label}</Text>
+              <Text variant="captionStrong">{enums.connectorStatus(connector.status)}</Text>
             </View>
             <Text variant="caption" color="textSubtle">
               {tr('manage.updated', { when: formatRelativeTime(connector.lastStatusAt) })}

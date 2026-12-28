@@ -41,5 +41,102 @@
     "system": "System default",
     "en": "English",
     "hi": "Hindi"
+  },
+  "enums": {
+    "partnerCategory": {
+      "CHARGING_NETWORK": {
+        "label": "Charging network",
+        "description": "Public or semi-public charging stations"
+      },
+      "BATTERY_SWAP": {
+        "label": "Battery swap",
+        "description": "Swap stations for 2/3-wheelers and fleets"
+      },
+      "EV_SERVICE": {
+        "label": "EV service & repair",
+        "description": "Servicing, diagnostics and repairs"
+      },
+      "HOME_CHARGER_INSTALL": {
+        "label": "Home charger install",
+        "description": "Wallbox supply and installation"
+      },
+      "ROADSIDE_ASSISTANCE": {
+        "label": "Roadside assistance",
+        "description": "Mobile charging, towing and on-road help"
+      },
+      "EV_RENTAL": {
+        "label": "EV rental",
+        "description": "Hourly and daily electric vehicle rental"
+      },
+      "INSURANCE": {
+        "label": "EV insurance",
+        "description": "Vehicle and battery insurance plans"
+      },
+      "ACCESSORIES": {
+        "label": "Accessories",
+        "description": "Cables, adapters and portable chargers"
+      }
+    },
+    "connectorStatus": {
+      "AVAILABLE": "Available",
+      "OCCUPIED": "In use",
+      "RESERVED": "Reserved",
+      "OUT_OF_SERVICE": "Out of service",
+      "UNKNOWN": "Unknown"
+    },
+    "stationAvailability": {
+      "AVAILABLE": "Available",
+      "BUSY": "Busy",
+      "OFFLINE": "Offline",
+      "UNKNOWN": "Unknown"
+    },
+    "amenity": {
+      "RESTROOM": "Restroom",
+      "CAFE": "Café",
+      "RESTAURANT": "Restaurant",
+      "WIFI": "Wi-Fi",
+      "SHOPPING": "Shopping",
+      "LOUNGE": "Lounge",
+      "ATM": "ATM",
+      "PHARMACY": "Pharmacy",
+      "HOTEL": "Hotel",
+      "PLAYGROUND": "Kids area",
+      "CAR_WASH": "Car wash",
+      "COVERED_PARKING": "Covered parking",
+      "SECURITY_24X7": "24×7 security",
+      "WHEELCHAIR_ACCESS": "Wheelchair access"
+    },
+    "accessType": {
+      "PUBLIC": "Public",
+      "CUSTOMERS_ONLY": "Customers only",
+      "RESIDENTS_ONLY": "Residents only",
+      "FLEET_ONLY": "Fleet only"
+    },
+    "vendorStatus": {
+      "PENDING": "Pending verification",
+      "APPROVED": "Verified",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended"
+    },
+    "issueCategory": {
+      "CONNECTOR_BROKEN": "Connector broken / damaged",
+      "STATION_OFFLINE": "Station not working",
+      "WRONG_LOCATION": "Wrong location on map",
+      "WRONG_PRICE": "Price is incorrect",
+      "ACCESS_BLOCKED": "Bay blocked / no access",
+      "PAYMENT_PROBLEM": "Payment problem",
+      "OTHER": "Something else"
+    },
+    "connectorDescription": {
+      "CCS2": "Most common DC fast-charging standard in India & Europe",
+      "CCS1": "DC fast charging, North America",
+      "CHADEMO": "Japanese DC fast-charging standard",
+      "TYPE2": "Standard AC connector in India & Europe",
+      "TYPE1": "AC connector, North America & Japan",
+      "GBT_DC": "Chinese DC standard",
+      "NACS": "North American Charging Standard",
+      "BHARAT_AC001": "Indian low-power AC standard (3.3 kW)",
+      "BHARAT_DC001": "Indian low-voltage DC standard (15 kW)"
+    }
   }
 }
