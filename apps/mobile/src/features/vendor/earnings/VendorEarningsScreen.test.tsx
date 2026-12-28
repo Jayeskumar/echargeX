@@ -1,5 +1,6 @@
-import { DEFAULT_COMMISSION_PLANS, type Payout, type VendorEarnings } from '@echargex/shared';
+import { DEFAULT_COMMISSION_PLANS, type Payout, type PayoutAccount, type VendorEarnings } from '@echargex/shared';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import React from 'react';
 
 import '@/i18n';
@@ -47,17 +48,32 @@ const payouts: Payout[] = [
   { id: 'p2', vendorId: 'v1', amountMinor: 40_000_00, currency: 'INR', status: 'SCHEDULED', periodFrom: '2026-12-15T00:00:00Z', periodTo: '2026-12-21T00:00:00Z' },
 ];
 
+const hdfc: PayoutAccount = {
+  vendorId: 'v1',
+  method: 'BANK_ACCOUNT',
+  accountHolderName: 'Volt Care Pvt Ltd',
+  bankAccountLast4: '4821',
+  ifsc: 'HDFC0001234',
+  bankName: 'HDFC Bank',
+  status: 'VERIFIED',
+  updatedAt: '2026-12-01T00:00:00Z',
+};
+const mockPayoutAccount: { current: PayoutAccount | null } = { current: hdfc };
+
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/api/hooks', () => ({
   useVendorEarnings: (days: number) => mockEarnings(days),
   useVendorPayouts: () => ({ data: payouts, isPending: false, isError: false, refetch: jest.fn() }),
   useCommissionPlans: () => ({ data: Object.values(jest.requireActual('@echargex/shared').DEFAULT_COMMISSION_PLANS) }),
+  usePayoutAccount: () => ({ data: mockPayoutAccount.current, isPending: false, isError: false, isSuccess: true }),
 }));
 
 describe('VendorEarningsScreen', () => {
   beforeEach(() => {
     mockEarnings.mockReset();
     mockEarnings.mockReturnValue({ data: earnings, isPending: false, isError: false, refetch: jest.fn() });
+    mockPayoutAccount.current = hdfc;
+    jest.mocked(router.push).mockClear();
   });
 
   it('shows transparent KPIs, the plan, upgrade economics and payouts', async () => {
@@ -73,6 +89,42 @@ describe('VendorEarningsScreen', () => {
     expect(screen.getByText('EV health check')).toBeTruthy();
     expect(screen.getByTestId('payout-p1')).toBeTruthy();
     expect(screen.getByText(/UTR123/)).toBeTruthy();
+  });
+
+  it('sends the upgrade CTA to the self-serve plan screen with the plan preselected', async () => {
+    await renderWithProviders(<VendorEarningsScreen />);
+    await fireEvent.press(screen.getByTestId('earnings-upgrade-cta'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/vendor/plan', params: { plan: 'GROWTH' } });
+  });
+
+  it('offers plan comparison when already on the lowest rate', async () => {
+    mockEarnings.mockReturnValue({
+      data: { ...earnings, plan: DEFAULT_COMMISSION_PLANS.ENTERPRISE, effectiveRatePct: 5 },
+      isPending: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderWithProviders(<VendorEarningsScreen />);
+    expect(screen.queryByTestId('earnings-upgrade-cta')).toBeNull();
+    await fireEvent.press(screen.getByTestId('earnings-compare-plans'));
+    expect(router.push).toHaveBeenCalledWith('/vendor/plan');
+  });
+
+  it('shows where payouts go, read naturally, and links to change it', async () => {
+    await renderWithProviders(<VendorEarningsScreen />);
+    expect(screen.getByText(/Paid to HDFC Bank ••4821/)).toBeTruthy();
+    const line = screen.getByTestId('earnings-payout-destination');
+    expect(line.props.accessibilityLabel).toBe('Payouts are paid to HDFC Bank account ending in 4 8 2 1. Change payout account');
+    await fireEvent.press(line);
+    expect(router.push).toHaveBeenCalledWith('/vendor/payout-account');
+  });
+
+  it('warns with the pending amount when no payout account is added', async () => {
+    mockPayoutAccount.current = null;
+    await renderWithProviders(<VendorEarningsScreen />);
+    expect(screen.getByText('Add a payout account to receive ₹40,000')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Add payout account'));
+    expect(router.push).toHaveBeenCalledWith('/vendor/payout-account');
   });
 
   it('switches period', async () => {

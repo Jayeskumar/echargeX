@@ -3,14 +3,17 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { useCommissionPlans } from '@/api/hooks';
 import { useMyVendor } from '@/api/hooks/vendor';
 import { Avatar, Badge, Card, ListItem, ListSection, Screen, Skeleton, Text } from '@/components/ui';
 import { env, isDemoMode } from '@/config/env';
 import { useSessionStore } from '@/stores/session';
 import { useTheme } from '@/theme';
 
+import { formatPct, planById } from '../commerce/money';
 import { VendorStatusBadge } from '../components/VendorStatusBadge';
 import { countryOption } from '../constants';
+import { PayoutAccountListRow } from '../payouts/PayoutEntryPoints';
 import { contactSupport } from '../pending/VerificationStatusScreen';
 import { useVendorSignOut } from './useVendorSignOut';
 
@@ -21,6 +24,12 @@ export function VendorAccountScreen() {
   const vendor = useMyVendor();
   const signOut = useVendorSignOut();
   const v = vendor.data;
+  const plans = useCommissionPlans();
+  const plan = planById(v?.commissionPlan, plans.data);
+  const negotiated = typeof v?.commissionRateOverridePct === 'number';
+  const planSub = negotiated
+    ? tr('account.planNegotiatedSub', { plan: plan.name, rate: formatPct(v?.commissionRateOverridePct ?? plan.ratePct) })
+    : tr('account.planSub', { plan: plan.name, rate: formatPct(plan.ratePct) });
 
   return (
     <Screen refreshing={vendor.isRefetching} onRefresh={() => vendor.refetch()} testID="vendor-account">
@@ -52,6 +61,8 @@ export function VendorAccountScreen() {
 
         <ListSection title={tr('account.business')}>
           <ListItem icon="store-edit-outline" title={tr('account.businessProfile')} subtitle={tr('account.businessProfileSub')} onPress={() => router.push('/vendor/business-profile')} />
+          <ListItem icon="handshake-outline" title={tr('account.plan')} subtitle={v ? planSub : undefined} onPress={() => router.push('/vendor/plan')} testID="account-plan-row" />
+          <PayoutAccountListRow />
           <ListItem icon="key-variant" title={tr('account.apiKeys')} subtitle={tr('account.apiKeysSub')} onPress={() => router.push('/vendor/api-keys')} />
           <ListItem icon="ev-station" title={tr('account.stations')} subtitle={tr('account.stationsSub', { count: v?.stationCount ?? 0 })} onPress={() => router.push('/vendor/stations')} />
           <ListItem

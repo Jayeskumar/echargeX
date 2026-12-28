@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { useVendorBookings, useVendorServices } from '@/api/hooks';
+import { useVendorBookings, useVendorEarnings, useVendorServices } from '@/api/hooks';
 import { useMyVendor, useVendorDashboard, useVendorIssues, useVendorReviews, useVendorStations } from '@/api/hooks/vendor';
 import { Avatar, Banner, Button, Card, EmptyState, ErrorState, Screen, SectionHeader, SegmentedControl, Skeleton, StatTile, Text } from '@/components/ui';
 import { useSessionStore } from '@/stores/session';
@@ -14,6 +14,7 @@ import { formatCurrency, formatRating } from '@/utils/format';
 import { partnerCapabilities } from '../commerce/money';
 import { BarChart } from '../components/BarChart';
 import { EarningsSnapshotCard } from '../earnings/EarningsSnapshotCard';
+import { MissingPayoutBanner } from '../payouts/PayoutEntryPoints';
 import { IssueRow } from '../components/IssueRow';
 import { KpiTile } from '../components/KpiTile';
 import { ReviewCard } from '../components/ReviewCard';
@@ -107,6 +108,8 @@ export function VendorDashboardScreen() {
           />
         ) : null}
 
+        <DashboardPayoutNudge />
+
         <EarningsSnapshotCard />
 
         {caps.hasServices ? <ServicesSnapshot /> : null}
@@ -180,6 +183,12 @@ export function VendorDashboardScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Slim "add a payout account" banner; shares the 30-day earnings cache with the snapshot card. */
+function DashboardPayoutNudge() {
+  const earnings = useVendorEarnings(30);
+  return <MissingPayoutBanner pendingPayoutMinor={earnings.data?.pendingPayoutMinor} currency={earnings.data?.currency} />;
 }
 
 /** Partners with bookable categories: catalogue + bookings at a glance. */

@@ -1,4 +1,5 @@
 import { COMMISSION_TAX_PCT, type Payout, type VendorEarnings } from '@echargex/shared';
+import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -23,7 +24,7 @@ import {
 import { BarChart } from '../components/BarChart';
 import { ChoiceChips } from '../components/FormBits';
 import { formatInt } from '../format';
-import { contactSupport } from '../pending/VerificationStatusScreen';
+import { PayoutDestinationLine } from '../payouts/PayoutEntryPoints';
 import { LedgerRow, PayoutRow } from './LedgerRow';
 
 export const PERIODS = [7, 30, 90] as const;
@@ -67,7 +68,7 @@ export function VendorEarningsScreen() {
         ) : (
           <EarningsBody data={earnings.data} />
         )}
-        <PayoutsCard query={payouts} />
+        <PayoutsCard query={payouts} pendingPayoutMinor={earnings.data?.pendingPayoutMinor} currency={earnings.data?.currency} />
       </View>
     </Screen>
   );
@@ -210,31 +211,44 @@ function PlanSection({ data }: { data: VendorEarnings }) {
                   : tr('earnings.upgradeGeneric', { plan: upgrade.name })}
             </Text>
             <Button
-              size="sm"
+              testID="earnings-upgrade-cta"
               variant={savings > 0 ? 'primary' : 'outline'}
-              leftIcon="message-text-outline"
-              title={tr('earnings.upgradeCta')}
-              onPress={() => contactSupport(tr('earnings.upgradeSubject', { plan: upgrade.name }))}
+              leftIcon="swap-horizontal"
+              title={tr('earnings.upgradeCtaPlan')}
+              onPress={() => router.push({ pathname: '/vendor/plan', params: { plan: upgrade.id } })}
               style={{ alignSelf: 'flex-start' }}
             />
           </View>
         ) : (
-          <Text variant="callout" color="textMuted">
-            {tr('earnings.bestPlan')}
-          </Text>
+          <View style={{ gap: t.spacing.sm }}>
+            <Text variant="callout" color="textMuted">
+              {tr('earnings.bestPlan')}
+            </Text>
+            <Button
+              testID="earnings-compare-plans"
+              variant="ghost"
+              leftIcon="scale-balance"
+              title={tr('earnings.comparePlans')}
+              onPress={() => router.push('/vendor/plan')}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          </View>
         )}
       </View>
     </Card>
   );
 }
 
-function PayoutsCard({ query }: { query: ReturnType<typeof useVendorPayouts> }) {
+function PayoutsCard({ query, pendingPayoutMinor, currency }: { query: ReturnType<typeof useVendorPayouts>; pendingPayoutMinor?: number; currency?: string }) {
   const t = useTheme();
   const { t: tr } = useTranslation('vendor');
   const sorted = useMemo(() => [...(query.data ?? [])].sort((a: Payout, b: Payout) => b.periodTo.localeCompare(a.periodTo)), [query.data]);
   return (
     <Card testID="earnings-payouts">
       <SectionHeader title={tr('earnings.payoutsTitle')} subtitle={tr('earnings.payoutsSubtitle')} />
+      <View style={{ marginTop: t.spacing.md }}>
+        <PayoutDestinationLine pendingPayoutMinor={pendingPayoutMinor} currency={currency} />
+      </View>
       {query.isPending ? (
         <View style={{ gap: t.spacing.sm, marginTop: t.spacing.sm }}>
           <Skeleton height={44} />

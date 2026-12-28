@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect } from 'react';
 import { Controller, useForm, useWatch, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useCommissionPlans } from '@/api/hooks';
@@ -602,14 +602,15 @@ export function ReviewStep({
             accessibilityLabel={tr('register.review.termsA11y')}
           >
             <Text variant="callout">
-              {tr('register.review.termsPrefix')}{' '}
-              <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => open(env.termsUrl)}>
-                {tr('register.review.terms')}
-              </Text>{' '}
-              {tr('register.review.and')}{' '}
-              <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => open(env.privacyUrl)}>
-                {tr('register.review.privacy')}
-              </Text>
+              {/* One translatable sentence so each language can put the links in its own word order. */}
+              <Trans
+                t={tr}
+                i18nKey="register.review.termsSentence"
+                components={{
+                  terms: <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => open(env.termsUrl)} />,
+                  privacy: <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => open(env.privacyUrl)} />,
+                }}
+              />
             </Text>
           </CheckboxRow>
         )}
