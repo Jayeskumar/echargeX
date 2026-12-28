@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpSta
 import { type ApiErrorBody, type ApiErrorCode } from '@echargex/shared';
 import { ThrottlerException } from '@nestjs/throttler';
 import { type Request, type Response } from 'express';
-import { AppException, ERROR_TITLES, type FieldError } from '../errors/app.exception';
+import { AppException, ERROR_TITLES, type FieldError, type ProblemExtensions } from '../errors/app.exception';
 
 const STATUS_TO_CODE: Record<number, ApiErrorCode> = {
   400: 'VALIDATION_FAILED',
@@ -57,12 +57,14 @@ export function buildProblem(
   let code: ApiErrorCode = 'INTERNAL';
   let detail: string | undefined;
   let errors: FieldError[] | undefined;
+  let extensions: ProblemExtensions | undefined;
 
   if (exception instanceof AppException) {
     status = exception.getStatus();
     code = exception.code;
     detail = exception.detail;
     errors = exception.fieldErrors;
+    extensions = exception.extensions;
   } else if (exception instanceof ThrottlerException) {
     status = HttpStatus.TOO_MANY_REQUESTS;
     code = 'RATE_LIMITED';
@@ -111,6 +113,7 @@ export function buildProblem(
   }
 
   const body: ApiErrorBody = {
+    ...(internal ? {} : extensions),
     type: `${problemTypeBase}${toKebab(code)}`,
     title: ERROR_TITLES[code],
     status,

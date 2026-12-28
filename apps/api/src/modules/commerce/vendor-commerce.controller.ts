@@ -1,4 +1,11 @@
-import { type Payout, type PartnerService, type ServiceBooking, type VendorEarnings } from '@echargex/shared';
+import {
+  type PartnerService,
+  type Payout,
+  type PayoutAccount,
+  type ServiceBooking,
+  type Vendor,
+  type VendorEarnings,
+} from '@echargex/shared';
 import {
   Body,
   Controller,
@@ -11,11 +18,15 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
+  ApiExtraModels,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -23,17 +34,24 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
+import { type Response } from 'express';
 import { type AuthUser } from '../../common/auth/principal';
 import { CurrentUser, CurrentVendor, Roles, VendorAccess } from '../../common/decorators/auth.decorators';
 import { ApiErrorBodyDto } from '../../common/dto/api-error.dto';
 import { type VendorContext } from '../stations/station-commands.service';
+import { VendorDto } from '../vendors/dto/vendor.dto';
 import { VendorAccessGuard } from '../vendor-portal/vendor-access.guard';
 import { BookingsService } from './bookings.service';
 import {
+  ChangeCommissionPlanDto,
   DaysQueryDto,
   PartnerServiceDto,
+  PayoutAccountDto,
+  PayoutAccountInputDto,
   PayoutDto,
+  PlanChangeConflictDto,
   ServiceBookingDto,
   ServiceInputDto,
   UpdateBookingStatusDto,
@@ -42,11 +60,13 @@ import {
 } from './dto/commerce.dto';
 import { FinanceService } from './finance.service';
 import { MarketplaceService } from './marketplace.service';
+import { PartnerAccountService } from './partner-account.service';
 
 @ApiTags('Partner commerce')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ type: ApiErrorBodyDto })
 @ApiForbiddenResponse({ type: ApiErrorBodyDto, description: 'FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED' })
+@ApiExtraModels(PayoutAccountDto)
 @Roles('VENDOR_ADMIN')
 @UseGuards(VendorAccessGuard)
 @Controller('vendor')
@@ -55,6 +75,7 @@ export class VendorCommerceController {
     private readonly marketplace: MarketplaceService,
     private readonly bookings: BookingsService,
     private readonly finance: FinanceService,
+    private readonly account: PartnerAccountService,
   ) {}
 
   @Get('services')
@@ -141,5 +162,52 @@ export class VendorCommerceController {
   @ApiOkResponse({ type: [PayoutDto] })
   payouts(@CurrentVendor() vendor: VendorContext): Promise<Payout[]> {
     return this.finance.payouts(vendor.id);
+  }
+
+  @Put('commission-plan')
+  @VendorAccess('read')
+  @ApiOperation({
+    summary: 'Switch my commission plan (self-serve; once per 30 days; not on a negotiated rate)',
+    description:
+      'PENDING and APPROVED partners only (REJECTED / SUSPENDED → 403 FORBIDDEN). A blocked switch answers 409 CONFLICT ' +
+      'with `reason` (`SAME_PLAN` · `NEGOTIATED_RATE` · `COOLDOWN`) and, for COOLDOWN, `availableAt`. ' +
+      'The new plan applies to transactions from now on (audited as `vendor.plan_changed`).',
+  })
+  @ApiOkResponse({ type: VendorDto })
+  @ApiBadRequestResponse({ type: ApiErrorBodyDto, description: 'Unknown plan id' })
+  @ApiConflictResponse({ type: PlanChangeConflictDto })
+  changePlan(
+    @CurrentUser() user: AuthUser,
+    @CurrentVendor() vendor: VendorContext,
+    @Body() body: ChangeCommissionPlanDto,
+  ): Promise<Vendor> {
+    return this.account.changePlan(user, vendor.id, body.plan);
+  }
+
+  @Get('payout-account')
+  @VendorAccess('read')
+  @ApiOperation({ summary: 'Where my payouts are sent, or `null` (JSON) when not set up yet' })
+  @ApiOkResponse({ schema: { nullable: true, allOf: [{ $ref: getSchemaPath(PayoutAccountDto) }] } })
+  async payoutAccount(@CurrentVendor() vendor: VendorContext, @Res() res: Response): Promise<void> {
+    res.status(HttpStatus.OK).json(await this.account.getPayoutAccount(vendor.id));
+  }
+
+  @Put('payout-account')
+  @VendorAccess('read')
+  @ApiOperation({
+    summary: 'Set or replace my payout account (bank account or UPI)',
+    description:
+      'Validated with the shared `validatePayoutAccountInput` (400 names the field). Only the holder name, last 4 digits, ' +
+      'IFSC (+ bank name) or a masked UPI id are stored and returned; the full number / UPI id go to the payout provider ' +
+      'only. VERIFIED immediately while PAYMENT_PROVIDER=simulated. Audited as `vendor.payout_account_updated`.',
+  })
+  @ApiOkResponse({ type: PayoutAccountDto })
+  @ApiBadRequestResponse({ type: ApiErrorBodyDto, description: 'VALIDATION_FAILED with errors[0].field' })
+  putPayoutAccount(
+    @CurrentUser() user: AuthUser,
+    @CurrentVendor() vendor: VendorContext,
+    @Body() body: PayoutAccountInputDto,
+  ): Promise<PayoutAccount> {
+    return this.account.upsertPayoutAccount(user, vendor.id, body);
   }
 }

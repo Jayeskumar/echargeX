@@ -3,7 +3,9 @@ import {
   type LedgerEntry,
   type PartnerService,
   type Payout,
+  type PayoutAccount,
   type ServiceBooking,
+  type ServiceReview,
   type Wallet,
   type WalletTransaction,
 } from '@echargex/shared';
@@ -13,6 +15,8 @@ import {
   type PartnerServiceRow,
   type PayoutRow,
   type ServiceBookingRow,
+  type ServiceReviewRow,
+  type VendorPayoutAccountRow,
   type WalletRow,
   type WalletTransactionRow,
 } from '../../database/schema';
@@ -104,7 +108,23 @@ export function toChargingSession(
   };
 }
 
-export const toServiceBooking = (b: ServiceBookingRow, vendorName: string, userName: string): ServiceBooking => ({
+export const toServiceReview = (r: ServiceReviewRow): ServiceReview => ({
+  id: r.id,
+  serviceId: r.serviceId,
+  bookingId: r.bookingId,
+  vendorId: r.vendorId,
+  authorName: r.authorName,
+  rating: r.rating,
+  ...(r.comment ? { comment: r.comment } : {}),
+  createdAt: r.createdAt.toISOString(),
+});
+
+export const toServiceBooking = (
+  b: ServiceBookingRow,
+  vendorName: string,
+  userName: string,
+  review?: ServiceReviewRow | null,
+): ServiceBooking => ({
   id: b.id,
   serviceId: b.serviceId,
   serviceTitle: b.serviceTitle,
@@ -120,6 +140,12 @@ export const toServiceBooking = (b: ServiceBookingRow, vendorName: string, userN
   amountMinor: b.amountMinor,
   currency: b.currency,
   paymentStatus: b.paymentStatus,
+  ...(b.startedAt ? { startedAt: b.startedAt.toISOString() } : {}),
+  ...(b.completedAt ? { completedAt: b.completedAt.toISOString() } : {}),
+  ...(b.cancelledAt ? { cancelledAt: b.cancelledAt.toISOString() } : {}),
+  ...(b.cancelledBy ? { cancelledBy: b.cancelledBy } : {}),
+  ...(b.refundedMinor !== null ? { refundedMinor: b.refundedMinor } : {}),
+  ...(review ? { review: toServiceReview(review) } : {}),
   createdAt: b.createdAt.toISOString(),
   updatedAt: b.updatedAt.toISOString(),
 });
@@ -148,4 +174,17 @@ export const toPayout = (p: PayoutRow): Payout => ({
   periodTo: p.periodTo.toISOString(),
   paidAt: iso(p.paidAt),
   reference: p.reference ?? undefined,
+});
+
+/** Display-safe payout destination (the full account number / UPI id is never stored). */
+export const toPayoutAccount = (a: VendorPayoutAccountRow): PayoutAccount => ({
+  vendorId: a.vendorId,
+  method: a.method,
+  accountHolderName: a.accountHolderName,
+  ...(a.bankAccountLast4 ? { bankAccountLast4: a.bankAccountLast4 } : {}),
+  ...(a.ifsc ? { ifsc: a.ifsc } : {}),
+  ...(a.bankName ? { bankName: a.bankName } : {}),
+  ...(a.upiIdMasked ? { upiIdMasked: a.upiIdMasked } : {}),
+  status: a.status,
+  updatedAt: a.updatedAt.toISOString(),
 });

@@ -1,7 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type Executor } from '../../database/database.types';
-import { favorites, users, vehicles, type UserRow, type VehicleRow } from '../../database/schema';
+import { favorites, serviceReviews, users, vehicles, type UserRow, type VehicleRow } from '../../database/schema';
+
+/** Display name of anonymised (deleted) accounts. */
+export const DELETED_USER_NAME = 'Deleted user';
 
 export type UserInsert = typeof users.$inferInsert;
 export type VehicleInsert = typeof vehicles.$inferInsert;
@@ -116,5 +119,13 @@ export class UsersRepository {
 
   async deleteAllFavorites(userId: string, executor: Executor = this.db): Promise<void> {
     await executor.delete(favorites).where(eq(favorites.userId, userId));
+  }
+
+  /** Service reviews keep their rating but lose the author's display name (account deletion). */
+  async anonymiseServiceReviews(userId: string, executor: Executor = this.db): Promise<void> {
+    await executor
+      .update(serviceReviews)
+      .set({ authorName: DELETED_USER_NAME })
+      .where(eq(serviceReviews.userId, userId));
   }
 }

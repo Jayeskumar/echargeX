@@ -11,6 +11,8 @@ export type AuditAction =
   | 'vendor.status_changed'
   | 'vendor.profile_updated'
   | 'vendor.commission_changed'
+  | 'vendor.plan_changed'
+  | 'vendor.payout_account_updated'
   | 'service.created'
   | 'service.updated'
   | 'service.deleted'

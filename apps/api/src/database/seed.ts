@@ -1,8 +1,9 @@
-import { type SeedDataset } from '@echargex/shared';
+import { type PayoutAccount, type SeedDataset, type ServiceReview } from '@echargex/shared';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { hashPassword } from '../common/security/password';
+import { recomputeVendorRating } from '../modules/vendors/vendor-rating';
 import { type Database } from './database.types';
 import * as schema from './schema';
 import {
@@ -13,9 +14,11 @@ import {
   payouts,
   reviews,
   serviceBookings,
+  serviceReviews,
   stations,
   users,
   vehicles,
+  vendorPayoutAccounts,
   vendors,
   walletTransactions,
   wallets,
@@ -23,11 +26,15 @@ import {
 import { type PoolConfig } from 'pg';
 import { pgSslFromEnv } from './ssl';
 
-/** Commerce collections of the shared dataset; optional so older dataset builds still seed. */
+/**
+ * Commerce collections of the shared dataset; optional so older dataset builds still seed. Partner accounts
+ * (`payoutAccounts`, `serviceReviews`) are declared against the contract types so this compiles whether or not
+ * the dataset build in use already has them.
+ */
 type CommerceCollections = Pick<
   SeedDataset,
   'customers' | 'services' | 'wallets' | 'walletTransactions' | 'sessions' | 'bookings' | 'ledger' | 'payouts'
->;
+> & { payoutAccounts: PayoutAccount[]; serviceReviews: ServiceReview[] };
 
 /** Marker hash for accounts that can never log in (seeded reviewers). verifyPassword() rejects it. */
 const DISABLED_PASSWORD_HASH = '!disabled-seed-account';
@@ -51,6 +58,8 @@ export interface SeedSummary {
   bookings: number;
   ledgerEntries: number;
   payouts: number;
+  serviceReviews: number;
+  payoutAccounts: number;
 }
 
 /**
@@ -65,6 +74,7 @@ export async function seedDatabase(
 ): Promise<SeedSummary> {
   const timeZone = opts.timeZone ?? 'Asia/Kolkata';
   const extra: Partial<CommerceCollections> = dataset;
+  let reviewCount = 0;
   const customers = extra.customers ?? [];
   const passwordHashes = new Map<string, string>();
   for (const u of dataset.users) passwordHashes.set(u.id, await hashPassword(u.password));
@@ -99,6 +109,7 @@ export async function seedDatabase(
             categories: v.categories?.length ? v.categories : ['CHARGING_NETWORK' as const],
             commissionPlan: v.commissionPlan ?? 'STARTER',
             commissionRateOverridePct: v.commissionRateOverridePct ?? null,
+            commissionPlanChangedAt: v.commissionPlanChangedAt ? new Date(v.commissionPlanChangedAt) : null,
             createdAt: new Date(v.createdAt),
             updatedAt: new Date(v.updatedAt),
           })),
@@ -121,6 +132,7 @@ export async function seedDatabase(
             categories: sql`excluded.categories`,
             commissionPlan: sql`excluded.commission_plan`,
             commissionRateOverridePct: sql`excluded.commission_rate_override_pct`,
+            commissionPlanChangedAt: sql`excluded.commission_plan_changed_at`,
           },
         });
     }
@@ -344,14 +356,10 @@ export async function seedDatabase(
       FROM (SELECT st.id, round(avg(r.rating)::numeric, 1)::real AS avg, count(r.id)::int AS cnt
             FROM stations st LEFT JOIN reviews r ON r.station_id = st.id GROUP BY st.id) a
       WHERE a.id = s.id`);
-    await tx.execute(sql`
-      UPDATE vendors v SET rating_avg = COALESCE(a.avg, 0), rating_count = COALESCE(a.cnt, 0)
-      FROM (SELECT vd.id, round(avg(r.rating)::numeric, 1)::real AS avg, count(r.id)::int AS cnt
-            FROM vendors vd LEFT JOIN stations st ON st.vendor_id = vd.id LEFT JOIN reviews r ON r.station_id = st.id
-            GROUP BY vd.id) a
-      WHERE a.id = v.id`);
+    reviewCount = await seedCommerce(tx, extra);
 
-    await seedCommerce(tx, extra);
+    // Vendor ratings: published stations' reviews + published services, like the API and the demo backend.
+    for (const { id } of await tx.select({ id: vendors.id }).from(vendors)) await recomputeVendorRating(tx, id);
   });
 
   return {
@@ -366,6 +374,8 @@ export async function seedDatabase(
     bookings: extra.bookings?.length ?? 0,
     ledgerEntries: extra.ledger?.length ?? 0,
     payouts: extra.payouts?.length ?? 0,
+    serviceReviews: reviewCount,
+    payoutAccounts: extra.payoutAccounts?.length ?? 0,
   };
 }
 
@@ -373,11 +383,12 @@ type SeedTx = Parameters<Parameters<Database['transaction']>[0]>[0];
 const date = (v: string | undefined): Date | null => (v ? new Date(v) : null);
 
 /**
- * Commerce history. Services are upserted (catalogue); money rows (wallets, transactions, sessions,
- * bookings, ledger, payouts) are insert-only so re-seeding never rewrites balances or history created
- * through the API.
+ * Commerce history. Services are upserted (catalogue) except their rating, which drivers' reviews move;
+ * money rows (wallets, transactions, sessions, bookings, ledger, payouts), service reviews and payout
+ * accounts are insert-only so re-seeding never rewrites balances, history or partner settings created
+ * through the API. Returns the number of service reviews in the dataset.
  */
-async function seedCommerce(tx: SeedTx, d: Partial<CommerceCollections>): Promise<void> {
+async function seedCommerce(tx: SeedTx, d: Partial<CommerceCollections>): Promise<number> {
   for (const batch of chunks(d.services ?? [])) {
     await tx
       .insert(partnerServices)
@@ -415,8 +426,6 @@ async function seedCommerce(tx: SeedTx, d: Partial<CommerceCollections>): Promis
           lat: sql`excluded.lat`,
           lng: sql`excluded.lng`,
           photoUrl: sql`excluded.photo_url`,
-          ratingAvg: sql`excluded.rating_avg`,
-          ratingCount: sql`excluded.rating_count`,
           isPublished: sql`excluded.is_published`,
         },
       });
@@ -511,8 +520,61 @@ async function seedCommerce(tx: SeedTx, d: Partial<CommerceCollections>): Promis
           amountMinor: b.amountMinor,
           currency: b.currency,
           paymentStatus: b.paymentStatus,
+          startedAt: date(b.startedAt),
+          completedAt: date(b.completedAt),
+          cancelledAt: date(b.cancelledAt),
+          cancelledBy: b.cancelledBy ?? null,
+          // Every refund returns the full amount (older datasets don't carry refundedMinor).
+          refundedMinor: b.refundedMinor ?? (b.paymentStatus === 'REFUNDED' ? b.amountMinor : null),
           createdAt: new Date(b.createdAt),
           updatedAt: new Date(b.updatedAt),
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  // Reviews come from `serviceReviews` and/or `bookings[].review`; the author is the booking's driver.
+  const bookingOwner = new Map((d.bookings ?? []).map((b) => [b.id, b.userId]));
+  const reviewById = new Map<string, ServiceReview>();
+  for (const r of [...(d.serviceReviews ?? []), ...(d.bookings ?? []).flatMap((b) => (b.review ? [b.review] : []))])
+    reviewById.set(r.id, r);
+  const reviewRows = [...reviewById.values()].flatMap((r) => {
+    const userId = bookingOwner.get(r.bookingId);
+    return userId
+      ? [
+          {
+            id: r.id,
+            bookingId: r.bookingId,
+            serviceId: r.serviceId,
+            vendorId: r.vendorId,
+            userId,
+            authorName: r.authorName,
+            rating: r.rating,
+            comment: r.comment?.trim() || null,
+            createdAt: new Date(r.createdAt),
+          },
+        ]
+      : [];
+  });
+  for (const batch of chunks(reviewRows)) await tx.insert(serviceReviews).values(batch).onConflictDoNothing();
+
+  for (const batch of chunks(d.payoutAccounts ?? [])) {
+    await tx
+      .insert(vendorPayoutAccounts)
+      .values(
+        batch.map((a) => ({
+          vendorId: a.vendorId,
+          method: a.method,
+          accountHolderName: a.accountHolderName,
+          bankAccountLast4: a.method === 'BANK_ACCOUNT' ? (a.bankAccountLast4 ?? null) : null,
+          ifsc: a.method === 'BANK_ACCOUNT' ? (a.ifsc ?? null) : null,
+          bankName: a.method === 'BANK_ACCOUNT' ? (a.bankName ?? null) : null,
+          upiIdMasked: a.method === 'UPI' ? (a.upiIdMasked ?? null) : null,
+          status: a.status,
+          // Deterministic stand-in for the payout provider's fund-account id.
+          providerReference: `SIMULATED-FA-${a.vendorId.replace(/-/g, '').slice(-12).toUpperCase()}`,
+          createdAt: new Date(a.updatedAt),
+          updatedAt: new Date(a.updatedAt),
         })),
       )
       .onConflictDoNothing();
@@ -568,6 +630,7 @@ async function seedCommerce(tx: SeedTx, d: Partial<CommerceCollections>): Promis
       )
       .onConflictDoNothing();
   }
+  return reviewRows.length;
 }
 
 const connectorRows = (d: SeedDataset): number => d.stations.reduce((n, s) => n + s.connectors.length, 0);

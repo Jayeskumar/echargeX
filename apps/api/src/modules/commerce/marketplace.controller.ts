@@ -1,4 +1,4 @@
-import { type CommissionPlan, type Paginated, type PartnerService } from '@echargex/shared';
+import { type CommissionPlan, type Paginated, type PartnerService, type ServiceReview } from '@echargex/shared';
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type AuthUser } from '../../common/auth/principal';
@@ -7,7 +7,9 @@ import { ApiErrorBodyDto } from '../../common/dto/api-error.dto';
 import {
   CommissionPlanDto,
   PaginatedPartnerServiceDto,
+  PaginatedServiceReviewDto,
   PartnerServiceDto,
+  ServiceReviewsQueryDto,
   ServiceSearchQueryDto,
 } from './dto/commerce.dto';
 import { MarketplaceService } from './marketplace.service';
@@ -38,5 +40,19 @@ export class MarketplaceController {
   @ApiNotFoundResponse({ type: ApiErrorBodyDto })
   get(@Param('id', ParseUUIDPipe) id: string, @OptionalUser() viewer?: AuthUser): Promise<PartnerService> {
     return this.marketplace.getPublic(id, viewer);
+  }
+
+  @Get('services/:id/reviews')
+  @ApiOperation({
+    summary: 'Driver reviews of a published service, newest first (pageSize 1–50, default 20)',
+    description: 'Only published services of APPROVED partners have a public review list (404 otherwise).',
+  })
+  @ApiOkResponse({ type: PaginatedServiceReviewDto })
+  @ApiNotFoundResponse({ type: ApiErrorBodyDto })
+  reviews(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: ServiceReviewsQueryDto,
+  ): Promise<Paginated<ServiceReview>> {
+    return this.marketplace.reviews(id, q.page ?? 1, q.pageSize ?? 20);
   }
 }

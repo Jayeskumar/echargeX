@@ -8,6 +8,7 @@ import {
 } from '@echargex/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -33,6 +34,7 @@ import {
   PaginatedServiceBookingDto,
   PaginatedWalletTransactionDto,
   ServiceBookingDto,
+  ServiceReviewInputDto,
   StartSessionDto,
   TopUpDto,
   TopUpResultDto,
@@ -163,6 +165,34 @@ export class MeCommerceController {
   @ApiOkResponse({ type: PaginatedServiceBookingDto })
   listBookings(@CurrentUser() user: AuthUser, @Query() q: PageQueryDto): Promise<Paginated<ServiceBooking>> {
     return this.bookings.listForUser(user.id, q.page ?? 1, q.pageSize ?? 20);
+  }
+
+  @Get('bookings/:id')
+  @ApiOperation({ summary: 'One of my bookings, with its timeline and my review (other bookings answer 404)' })
+  @ApiOkResponse({ type: ServiceBookingDto })
+  @ApiNotFoundResponse({ type: ApiErrorBodyDto })
+  getBooking(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<ServiceBooking> {
+    return this.bookings.getForUser(user.id, id);
+  }
+
+  @Post('bookings/:id/review')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Rate a COMPLETED booking (once); updates the service rating and returns the booking',
+    description:
+      'rating: whole stars 1–5; comment: trimmed, empty = absent, at most SERVICE_REVIEW_COMMENT_MAX (500) characters. ' +
+      'The public author name is first name + last initial ("Aarav S.").',
+  })
+  @ApiOkResponse({ type: ServiceBookingDto })
+  @ApiBadRequestResponse({ type: ApiErrorBodyDto, description: 'VALIDATION_FAILED (rating / comment)' })
+  @ApiNotFoundResponse({ type: ApiErrorBodyDto, description: 'Not one of my bookings' })
+  @ApiConflictResponse({ type: ApiErrorBodyDto, description: 'Not COMPLETED, or already rated' })
+  reviewBooking(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ServiceReviewInputDto,
+  ): Promise<ServiceBooking> {
+    return this.bookings.review(user.id, id, body);
   }
 
   @Post('bookings/:id/cancel')

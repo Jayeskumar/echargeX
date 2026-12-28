@@ -9,7 +9,9 @@ import { LedgerService } from './ledger.service';
 import { MarketplaceController } from './marketplace.controller';
 import { MarketplaceService } from './marketplace.service';
 import { MeCommerceController } from './me-commerce.controller';
+import { PartnerAccountService } from './partner-account.service';
 import { PAYMENT_PROVIDER, SimulatedPaymentProvider, type PaymentProvider } from './payment-provider';
+import { PAYOUT_PROVIDER, SimulatedPayoutProvider, type PayoutProvider } from './payout-provider';
 import { SessionsService } from './sessions.service';
 import { VendorCommerceController } from './vendor-commerce.controller';
 import { WalletService } from './wallet.service';
@@ -30,8 +32,20 @@ import { WalletService } from './wallet.service';
         }
       },
     },
+    {
+      provide: PAYOUT_PROVIDER,
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService): PayoutProvider => {
+        switch (config.get('PAYMENT_PROVIDER')) {
+          case 'simulated':
+            return new SimulatedPayoutProvider();
+          // TODO(payouts): case 'razorpay': return new RazorpayXPayoutProvider(…) — see payout-provider.ts
+        }
+      },
+    },
     WalletService,
     LedgerService,
+    PartnerAccountService,
     SessionsService,
     BookingsService,
     MarketplaceService,

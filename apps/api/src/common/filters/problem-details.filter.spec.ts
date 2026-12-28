@@ -28,6 +28,23 @@ describe('buildProblem', () => {
     });
   });
 
+  it('adds extension members without letting them override the standard ones', () => {
+    const { body } = buildProblem(
+      Errors.conflict('Cooling down', { reason: 'COOLDOWN', availableAt: '2027-01-27T00:00:00.000Z', status: 200 }),
+      BASE,
+    );
+    expect(body).toEqual({
+      type: `${BASE}conflict`,
+      title: 'Conflict',
+      status: 409,
+      code: 'CONFLICT',
+      detail: 'Cooling down',
+      reason: 'COOLDOWN',
+      availableAt: '2027-01-27T00:00:00.000Z',
+    });
+    expect(buildProblem(Errors.conflict('Plain'), BASE).body).not.toHaveProperty('reason');
+  });
+
   it('maps framework HTTP exceptions by status', () => {
     expect(buildProblem(new NotFoundException('Cannot GET /x'), BASE).body).toMatchObject({
       code: 'NOT_FOUND',

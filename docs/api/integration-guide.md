@@ -171,7 +171,7 @@ All errors share one envelope (`ApiErrorBody`):
 | 403 | `VENDOR_NOT_APPROVED` | Your organisation is not APPROVED (pending verification, rejected or suspended). |
 | 402 | `INSUFFICIENT_FUNDS` | Driver wallet below the required balance (commerce endpoints) — top up first. |
 | 404 | `NOT_FOUND` | Unknown station / EVSE (or not yours). |
-| 409 | `CONFLICT` | Duplicate EVSE id, e-mail or tax id; invalid booking/session state transition. |
+| 409 | `CONFLICT` | Duplicate EVSE id, e-mail or tax id; invalid booking/session state transition; booking already rated; blocked plan change (extra members `reason`, `availableAt`). |
 | 409 | `CONNECTOR_UNAVAILABLE` | The connector is not `AVAILABLE` (charging sessions). |
 | 413 | `VALIDATION_FAILED` | Body larger than 256 kB — split batches. |
 | 429 | `RATE_LIMITED` | Slow down; honour `Retry-After-integration`. |
@@ -231,6 +231,27 @@ change the plan or set a negotiated rate (`PUT /v1/admin/vendors/{id}/commission
 "rateOverridePct": 3.5 }`; omitted/`null` = plan rate; audited as `vendor.commission_changed`). New rates apply to
 transactions written afterwards — each ledger row keeps the plan and rate it was written with.
 
+**Switching plan yourself.** A partner admin can switch plan without contacting eChargeX, at most once every
+`PLAN_CHANGE_COOLDOWN_DAYS` (30) days (shared rule `canChangePlanSelfServe`):
+
+```http
+PUT /v1/vendor/commission-plan   { "plan": "GROWTH" }    → 200 Vendor (owner view, with commissionPlanChangedAt)
+```
+
+PENDING and APPROVED partners only (REJECTED / SUSPENDED → `403 FORBIDDEN`); an unknown plan id → `400`. A blocked
+switch answers `409 CONFLICT` with two extra problem members so the app can show the right message:
+
+```json
+{ "type": "https://api.echargex.app/problems/conflict", "title": "Conflict", "status": 409, "code": "CONFLICT",
+  "detail": "You can switch plan once every 30 days; your next switch is possible from 2027-01-27T09:30:00.000Z.",
+  "reason": "COOLDOWN", "availableAt": "2027-01-27T09:30:00.000Z" }
+```
+
+`reason` is `SAME_PLAN` (already on it), `NEGOTIATED_RATE` (an admin-negotiated rate is set — switching would drop
+it, so talk to partner success) or `COOLDOWN` (with `availableAt`). The new plan applies to transactions from that
+moment; the switch is audited as `vendor.plan_changed` `{ from, to }`. Public vendor views never show plan, rate or
+`commissionPlanChangedAt`.
+
 **Commission.** For every paid transaction: `commission = round(gross × rate%) + fixedFee` (capped at gross),
 `GST on commission = round(commission × 18%)`, `net = gross − commission − GST`. Refunds write negative rows with the
 original split.
@@ -254,6 +275,28 @@ services). Transitions: `CONFIRMED → IN_PROGRESS | COMPLETED | CANCELLED`, `IN
 (others `409`). A partner cancellation always refunds the driver; a driver cancellation is refunded only when made
 more than **2 hours** before `scheduledAt`. Refunds write a negated `REFUND` ledger row. `priceMinor` is GST-inclusive.
 
+Every `ServiceBooking` carries its timeline: `startedAt` (→ `IN_PROGRESS`), `completedAt` (→ `COMPLETED`),
+`cancelledAt` + `cancelledBy` (`DRIVER` for `POST /v1/me/bookings/{id}/cancel`, `PARTNER` for your status endpoint) and
+`refundedMinor` whenever money went back to the driver. Drivers open one booking with `GET /v1/me/bookings/{id}`
+(their own only; anyone else's is `404`).
+
+**Service reviews.** Drivers rate a booking once it is `COMPLETED`:
+
+```http
+POST /v1/me/bookings/{id}/review   { "rating": 5, "comment": "Quick and tidy work" }   → 200 ServiceBooking (with review)
+GET  /v1/services/{id}/reviews?page=1&pageSize=20                                    → Paginated<ServiceReview>, newest first
+```
+
+`rating` is a whole number 1–5; `comment` is trimmed (empty = none) and at most `SERVICE_REVIEW_COMMENT_MAX` (500)
+characters (`400` otherwise). Not your booking → `404`; not `COMPLETED` or already rated → `409`. The review is public
+under the author's first name and last initial (`"Aarav S."`; `"Deleted user"` once the account is deleted) and
+updates the service's `rating` (`addToRating`) and your overall partner `rating` in the same transaction. A partner's
+rating combines the reviews of its published stations with the ratings of its published services, weighted by review
+count (shared `ratingFromServices`), and is recomputed whenever a review lands or a station/service is (un)published or
+deleted. The public list covers published services of
+APPROVED partners only (`404` otherwise), `pageSize` 1–50 (default 20). Reviews also appear as `review` on the booking in
+`GET /v1/vendor/bookings` and `GET /v1/me/bookings`.
+
 **Charging sessions** run on your published connectors: reserving sets the connector `RESERVED` and charges the
 non-refundable reservation fee (`RESERVATION_FEE_PER_MINUTE_MINOR` × reserved minutes → a `RESERVATION` ledger row for
 you) up front; charging sets it `OCCUPIED`; stop charges the rest (`total − reservation fee` → a `CHARGING` ledger row);
@@ -267,6 +310,25 @@ power (capped at 90% of the driver's battery, 60 kWh without a vehicle).
 `reference`). `GET /v1/vendor/earnings?days=30` returns gross / commission / GST / net and paid transactions for the
 period, a zero-filled daily series (UTC days), the 20 latest ledger rows, `pendingPayoutMinor` (SCHEDULED payouts),
 `paidOutMinor` (payouts paid within the period) and `nextPayoutDate`.
+
+**Payout account.** Tell eChargeX where to send your payouts (one account per partner; `PUT` replaces it):
+
+```http
+GET /v1/vendor/payout-account     → 200 PayoutAccount, or 200 with JSON null when none is set up yet
+PUT /v1/vendor/payout-account     { "method": "BANK_ACCOUNT", "accountHolderName": "MotoMend Services Pvt Ltd",
+                                    "accountNumber": "50100123454321", "ifsc": "HDFC0001234" }
+                                  { "method": "UPI", "accountHolderName": "Priya K", "upiId": "priya.k@okhdfc" }
+→ 200 { "vendorId": "…", "method": "BANK_ACCOUNT", "accountHolderName": "MotoMend Services Pvt Ltd",
+        "bankAccountLast4": "4321", "ifsc": "HDFC0001234", "bankName": "HDFC Bank", "status": "VERIFIED", "updatedAt": "…" }
+```
+
+Inputs are checked with the shared `validatePayoutAccountInput` (holder name 2–100 characters; account number 9–18
+digits, spaces ignored; IFSC `AAAA0XXXXXX`, any case; UPI id `name@handle`); a `400 VALIDATION_FAILED` names the field in
+`errors[0].field`. **The full account number and UPI id are never stored, logged or returned**: they are handed to the
+payout provider, and only the holder name, last 4 digits, upper-case IFSC with its bank name, or a masked UPI id
+(`pr****@okhdfc`) are kept. Accounts are `VERIFIED` immediately in the simulated payment mode (a real deployment runs a
+₹1 penny-drop first: `PENDING_VERIFICATION`). Changes are audited as `vendor.payout_account_updated` with the method and
+last 4 digits only.
 
 ## 9. Planned (not in v1.0)
 

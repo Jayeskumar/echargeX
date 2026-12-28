@@ -8,9 +8,13 @@ import {
   PARTNER_CATEGORIES,
   PARTNER_CATEGORY_META,
   PAYMENT_METHODS,
+  PAYOUT_METHODS,
+  PLAN_CHANGE_COOLDOWN_DAYS,
+  SERVICE_REVIEW_COMMENT_MAX,
   SESSION_STATUSES,
   WALLET_TXN_TYPES,
   type BookingStatus,
+  type ChangeCommissionPlanRequest,
   type ChargingSession,
   type CommissionPlan,
   type CommissionPlanId,
@@ -23,9 +27,15 @@ import {
   type PartnerService,
   type PaymentMethod,
   type Payout,
+  type PayoutAccount,
+  type PayoutAccountInput,
+  type PayoutMethod,
+  type PlanChangeBlock,
   type PlatformRevenue,
   type ServiceBooking,
   type ServiceInput,
+  type ServiceReview,
+  type ServiceReviewInput,
   type ServiceSearchQuery,
   type SessionStatus,
   type StartSessionRequest,
@@ -56,6 +66,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { ApiErrorBodyDto } from '../../../common/dto/api-error.dto';
 import { Trim } from '../../../common/dto/transformers';
 import { PageQueryDto, PaginatedDto } from '../../../common/dto/pagination.dto';
 import { GeoPointDto, RatingSummaryDto, TariffDto } from '../../stations/dto/common.dto';
@@ -283,6 +294,57 @@ export class StartSessionDto implements StartSessionRequest {
   reserveMinutes?: number;
 }
 
+// --- service reviews --------------------------------------------------------------------------
+
+export class ServiceReviewDto implements ServiceReview {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) serviceId!: string;
+  @ApiProperty({ format: 'uuid' }) bookingId!: string;
+  @ApiProperty({ format: 'uuid' }) vendorId!: string;
+  @ApiProperty({ example: 'Aarav S.', description: 'Public display name: first name and last initial' })
+  authorName!: string;
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 5 }) rating!: number;
+  @ApiPropertyOptional({ maxLength: SERVICE_REVIEW_COMMENT_MAX }) comment?: string;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+export class PaginatedServiceReviewDto extends PaginatedDto(ServiceReviewDto) {}
+
+export class ServiceReviewInputDto implements ServiceReviewInput {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 5, description: 'Whole stars' })
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating!: number;
+  @ApiPropertyOptional({
+    maxLength: SERVICE_REVIEW_COMMENT_MAX,
+    description: 'Trimmed; an empty comment is treated as absent',
+  })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(SERVICE_REVIEW_COMMENT_MAX)
+  comment?: string;
+}
+
+/** `GET /services/:id/reviews` paging: pageSize 1–50 (default 20). */
+export class ServiceReviewsQueryDto {
+  @ApiPropertyOptional({ description: '1-based page number', default: 1, minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10_000)
+  page?: number;
+
+  @ApiPropertyOptional({ description: 'Items per page', default: 20, minimum: 1, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  pageSize?: number;
+}
+
 // --- bookings ---------------------------------------------------------------------------------
 
 export class ServiceBookingDto implements ServiceBooking {
@@ -301,6 +363,18 @@ export class ServiceBookingDto implements ServiceBooking {
   @ApiProperty({ type: 'integer' }) amountMinor!: number;
   @ApiProperty({ example: 'INR' }) currency!: string;
   @ApiProperty({ enum: ['PAID', 'REFUNDED'] }) paymentStatus!: 'PAID' | 'REFUNDED';
+  @ApiPropertyOptional({ format: 'date-time', description: 'When the partner started the job (→ IN_PROGRESS)' })
+  startedAt?: string;
+  @ApiPropertyOptional({ format: 'date-time', description: 'When the booking reached COMPLETED' })
+  completedAt?: string;
+  @ApiPropertyOptional({ format: 'date-time', description: 'When the booking was cancelled' })
+  cancelledAt?: string;
+  @ApiPropertyOptional({ enum: ['DRIVER', 'PARTNER'], description: 'Who cancelled the booking' })
+  cancelledBy?: 'DRIVER' | 'PARTNER';
+  @ApiPropertyOptional({ type: 'integer', description: "Amount returned to the driver's wallet (minor units)" })
+  refundedMinor?: number;
+  @ApiPropertyOptional({ type: ServiceReviewDto, description: "The driver's rating, once given" })
+  review?: ServiceReviewDto;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;
 }
@@ -437,4 +511,72 @@ export class UpdateVendorCommissionDto implements UpdateVendorCommissionRequest 
   @Min(0)
   @Max(100)
   rateOverridePct?: number | null;
+}
+
+// --- self-serve commission plan ----------------------------------------------------------------
+
+export class ChangeCommissionPlanDto implements ChangeCommissionPlanRequest {
+  @ApiProperty({ enum: COMMISSION_PLAN_IDS, enumName: 'CommissionPlanId' })
+  @IsIn(COMMISSION_PLAN_IDS)
+  plan!: CommissionPlanId;
+}
+
+const PLAN_CHANGE_BLOCKS: readonly PlanChangeBlock[] = ['NEGOTIATED_RATE', 'COOLDOWN', 'SAME_PLAN'];
+
+/** 409 body of a blocked self-serve plan change (`canChangePlanSelfServe`). */
+export class PlanChangeConflictDto extends ApiErrorBodyDto {
+  @ApiProperty({
+    enum: PLAN_CHANGE_BLOCKS,
+    enumName: 'PlanChangeBlock',
+    description: `SAME_PLAN · NEGOTIATED_RATE (talk to partner success) · COOLDOWN (one switch per ${PLAN_CHANGE_COOLDOWN_DAYS} days)`,
+  })
+  reason!: PlanChangeBlock;
+  @ApiPropertyOptional({ format: 'date-time', description: 'COOLDOWN only: when the next switch is possible' })
+  availableAt?: string;
+}
+
+// --- payout account ------------------------------------------------------------------------------
+
+export class PayoutAccountDto implements PayoutAccount {
+  @ApiProperty({ format: 'uuid' }) vendorId!: string;
+  @ApiProperty({ enum: PAYOUT_METHODS, enumName: 'PayoutMethod' }) method!: PayoutMethod;
+  @ApiProperty({ example: 'MotoMend Services Pvt Ltd' }) accountHolderName!: string;
+  @ApiPropertyOptional({ example: '4321', description: 'BANK_ACCOUNT: last 4 digits only' }) bankAccountLast4?: string;
+  @ApiPropertyOptional({ example: 'HDFC0001234' }) ifsc?: string;
+  @ApiPropertyOptional({ example: 'HDFC Bank', description: 'Derived from the IFSC prefix, when known' })
+  bankName?: string;
+  @ApiPropertyOptional({ example: 'pr****@okhdfc', description: 'UPI: masked id' }) upiIdMasked?: string;
+  @ApiProperty({
+    enum: ['VERIFIED', 'PENDING_VERIFICATION'],
+    description: 'VERIFIED instantly while PAYMENT_PROVIDER=simulated',
+  })
+  status!: 'VERIFIED' | 'PENDING_VERIFICATION';
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+/**
+ * Only shapes are checked here; the rules (required fields per method, account number 9–18 digits, IFSC,
+ * UPI id) are the shared `validatePayoutAccountInput`, applied by the service so device, demo backend and API agree.
+ */
+export class PayoutAccountInputDto implements PayoutAccountInput {
+  @ApiProperty({ enum: PAYOUT_METHODS, enumName: 'PayoutMethod' }) @IsOptional() @IsString() method!: PayoutMethod;
+  @ApiProperty({ minLength: 2, maxLength: 100 }) @IsOptional() @IsString() @MaxLength(200) accountHolderName!: string;
+  @ApiPropertyOptional({
+    example: '50100123454321',
+    description: 'BANK_ACCOUNT only: 9–18 digits (spaces allowed). Never stored or returned.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  accountNumber?: string;
+  @ApiPropertyOptional({ example: 'HDFC0001234', description: 'BANK_ACCOUNT only (case-insensitive)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  ifsc?: string;
+  @ApiPropertyOptional({ example: 'priya.k@okhdfc', description: 'UPI only. Never stored or returned.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(330)
+  upiId?: string;
 }

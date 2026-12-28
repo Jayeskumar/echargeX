@@ -6,6 +6,12 @@ export interface FieldError {
   message: string;
 }
 
+/**
+ * Extra RFC 7807 members rendered next to the standard ones (e.g. `reason`, `availableAt` on a blocked
+ * plan change). Standard members (`type`, `title`, `status`, `code`, `detail`, `traceId`, `errors`) win.
+ */
+export type ProblemExtensions = Readonly<Record<string, string | number | boolean>>;
+
 export const ERROR_TITLES: Record<ApiErrorCode, string> = {
   VALIDATION_FAILED: 'Validation failed',
   UNAUTHENTICATED: 'Authentication required',
@@ -30,6 +36,7 @@ export class AppException extends HttpException {
     status: HttpStatus,
     readonly detail?: string,
     readonly fieldErrors?: FieldError[],
+    readonly extensions?: ProblemExtensions,
   ) {
     super(detail ?? ERROR_TITLES[code], status);
   }
@@ -48,7 +55,8 @@ export const Errors = {
       HttpStatus.NOT_FOUND,
       id ? `${entity} '${id}' was not found` : `${entity} was not found`,
     ),
-  conflict: (detail: string) => new AppException('CONFLICT', HttpStatus.CONFLICT, detail),
+  conflict: (detail: string, extensions?: ProblemExtensions) =>
+    new AppException('CONFLICT', HttpStatus.CONFLICT, detail, undefined, extensions),
   vendorNotApproved: (status: string) =>
     new AppException(
       'VENDOR_NOT_APPROVED',

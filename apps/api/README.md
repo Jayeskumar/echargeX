@@ -87,7 +87,8 @@ TEST_DATABASE_URL=postgres://echargex:echargex@localhost:5432/echargex_test npm 
 (register → pending restrictions → admin approval → stations → API keys → integration status push →
 suspension → revocation → audit), `search` (exact filter/sort/pagination semantics on a controlled
 fixture), `platform` (health, OpenAPI, request ids, CORS, error envelope, SQL ⇄ shared opening-hours
-parity, seed idempotency) and `rate limiting`.
+parity, seed idempotency), `commerce` (wallet, sessions, bookings, earnings, revenue), `partner accounts` (booking
+detail & timeline, service reviews, self-serve plan change, payout account) and `rate limiting`.
 
 ## Architecture
 
@@ -117,7 +118,8 @@ src/
     ├── integrations/            /integrations/** — machine-to-machine station & connector-status API
     ├── admin/                   vendor verification, platform stats, audit log
     ├── commerce/                super app: marketplace (/services, /commission-plans), wallet + PaymentProvider seam,
-    │                            charging sessions (reserve/start/stop), bookings, partner ledger/earnings/payouts, revenue
+    │                            charging sessions (reserve/start/stop), bookings + service reviews, partner ledger/earnings/
+    │                            payouts, self-serve plan switch, payout account + PayoutProvider seam, revenue
     ├── audit/                   append-only audit trail (actor, action, entity, ip, request id)
     └── health/                  /health/live, /health/ready (PostgreSQL + PostGIS)
 ```
@@ -190,8 +192,9 @@ balancer so the real client IP is used.
 
 JSON logs (pino) with `reqId`, method, route, status and latency; `Authorization`, `Cookie`, `X-API-Key`,
 passwords and tokens are redacted. Health probes are excluded from access logs. The audit log
-(`GET /v1/admin/audit-log`) records vendor registration and status changes, profile edits, station
-create/update/delete, API key create/revoke, account deletion, password resets and refresh-token reuse.
+(`GET /v1/admin/audit-log`) records vendor registration and status changes, profile edits, commission changes
+(admin) and self-serve plan switches, payout account updates (method + last 4 only), station create/update/delete,
+API key create/revoke, account deletion, password resets and refresh-token reuse.
 
 ### Configuration
 
@@ -221,4 +224,21 @@ for managed databases; restrict `CORS_ORIGINS` (browser origins only — native 
   go negative), reservations expire lazily (→ CANCELLED, connector freed). Earnings, payouts and revenue are computed by
   the shared `computeVendorEarnings` / `buildPayouts` / `computePlatformRevenue` over SQL aggregates of `ledger_entries`;
   payouts are derived from the ledger (the seeded `payouts` table is kept as history for a future payout job).
+* Partner accounts & service reviews (migration `0004_booking_reviews_payout_accounts`):
+  * `GET /me/bookings/:id` (own bookings only, else 404) and every booking response carry the timeline
+    (`startedAt`, `completedAt`, `cancelledAt`, `cancelledBy`, `refundedMinor`) and the driver's `review`.
+  * `POST /me/bookings/:id/review` (COMPLETED only, once → 409; rating 1–5, comment ≤ 500 → 400) answers **200** with
+    the booking; the review row, the service's rating (`addToRating`) and the vendor's overall rating are written in one
+    transaction. Vendor ratings (`modules/vendors/vendor-rating.ts`) = published stations' reviews + published services'
+    ratings via the shared `ratingFromServices` (as the demo backend), recomputed on station/service reviews,
+    (un)publishing and deletion, and by the seed. Reviews are
+    public as `GET /services/:id/reviews` (published services of APPROVED partners, pageSize ≤ 50) under
+    `reviewAuthorName` ("Aarav S."); account deletion turns the author into "Deleted user".
+  * `PUT /vendor/commission-plan` applies the shared `canChangePlanSelfServe` (REJECTED / SUSPENDED → `403 FORBIDDEN`);
+    a blocked change is `409 CONFLICT` with RFC 7807 extension members `reason` and `availableAt`
+    (`AppException` extensions, rendered by the problem filter).
+  * `GET /vendor/payout-account` answers `200` with JSON `null` when none exists; `PUT` validates with the shared
+    `validatePayoutAccountInput`, hands the full details to the `PayoutProvider` seam (`payout-provider.ts`;
+    simulated: `SIMULATED-FA-…` reference, `VERIFIED` at once; TODO RazorpayX fund accounts) and stores only the
+    holder, last 4 digits, IFSC + bank name or the masked UPI id (one row per vendor; DB checks enforce the shape).
 * Password-reset e-mails are not sent yet (no mail provider); outside production the token is logged at `warn`.

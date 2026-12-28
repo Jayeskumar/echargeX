@@ -43,7 +43,12 @@ export class VendorsService {
     return rows.map((r) => {
       const v = toVendor(r, counts.get(r.id) ?? 0, services.get(r.id) ?? 0);
       if (!publishedOnly) return v;
-      const { commissionPlan: _plan, commissionRateOverridePct: _rate, ...pub } = v;
+      const {
+        commissionPlan: _plan,
+        commissionRateOverridePct: _rate,
+        commissionPlanChangedAt: _changedAt,
+        ...pub
+      } = v;
       return pub;
     });
   }

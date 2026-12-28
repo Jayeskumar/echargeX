@@ -13,6 +13,9 @@ const REDACT = [
   '*.accessToken',
   '*.secret',
   '*.token',
+  // Payout account input (never logged in the first place; defence in depth).
+  '*.accountNumber',
+  '*.upiId',
 ];
 
 /** Structured JSON logging (pino) with request ids and secret redaction. */

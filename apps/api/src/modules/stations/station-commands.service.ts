@@ -15,6 +15,7 @@ import { evsePrefix, generateEvseIds } from './evse';
 import { toConnector } from './stations.mapper';
 import { type ConnectorInsert, type StationInsert, StationsRepository } from './stations.repository';
 import { StationsService } from './stations.service';
+import { recomputeVendorRating } from '../vendors/vendor-rating';
 
 /** The vendor on whose behalf a write happens. */
 export interface VendorContext {
@@ -223,6 +224,8 @@ export class StationCommandsService {
         },
         tx,
       );
+      // (Un)publishing moves the station's reviews in or out of the vendor's overall rating.
+      await recomputeVendorRating(tx, vendor.id);
     });
     return this.stations.getForVendor(vendor.id, stationId);
   }
@@ -242,6 +245,7 @@ export class StationCommandsService {
         },
         tx,
       );
+      await recomputeVendorRating(tx, vendor.id);
     });
   }
 

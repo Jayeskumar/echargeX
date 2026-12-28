@@ -6,7 +6,7 @@ import { DRIZZLE, type Database } from '../../database/database.types';
 import { AuditService } from '../audit/audit.service';
 import { RefreshTokensRepository } from '../auth/refresh-tokens.repository';
 import { toUser } from './users.mapper';
-import { UsersRepository } from './users.repository';
+import { DELETED_USER_NAME, UsersRepository } from './users.repository';
 
 @Injectable()
 export class UsersService {
@@ -31,8 +31,8 @@ export class UsersService {
 
   /**
    * Account deletion = irreversible anonymisation (GDPR / DPDP "right to erasure"): PII is removed,
-   * sessions revoked, favourites & vehicles deleted; reviews remain attributed to "Deleted user" so
-   * station ratings stay consistent. Platform admins cannot self-delete.
+   * sessions revoked, favourites & vehicles deleted; station and service reviews remain attributed to
+   * "Deleted user" so ratings stay consistent. Platform admins cannot self-delete.
    */
   async deleteAccount(id: string): Promise<void> {
     const row = await this.users.findActiveById(id);
@@ -44,7 +44,7 @@ export class UsersService {
         id,
         {
           email: `deleted+${id}@users.echargex.invalid`,
-          name: 'Deleted user',
+          name: DELETED_USER_NAME,
           phone: null,
           avatarUrl: null,
           passwordHash,
@@ -54,6 +54,7 @@ export class UsersService {
       );
       await this.users.deleteAllVehicles(id, tx);
       await this.users.deleteAllFavorites(id, tx);
+      await this.users.anonymiseServiceReviews(id, tx);
       await this.refreshTokens.revokeAllForUser(id, 'account_deleted', tx);
       await this.audit.record(
         { actor: { type: 'USER', id }, action: 'user.deleted', entityType: 'user', entityId: id },

@@ -9,6 +9,8 @@ const CODES: ApiErrorCode[] = [
   'CONFLICT',
   'RATE_LIMITED',
   'VENDOR_NOT_APPROVED',
+  'INSUFFICIENT_FUNDS',
+  'CONNECTOR_UNAVAILABLE',
   'INTERNAL',
 ];
 
@@ -20,7 +22,10 @@ export class FieldErrorDto {
   message!: string;
 }
 
-/** RFC 7807-inspired error envelope returned for every non-2xx response. */
+/**
+ * RFC 7807-inspired error envelope returned for every non-2xx response. Some errors add extension members
+ * (e.g. `reason` / `availableAt` on a blocked commission plan change — see `PlanChangeConflictDto`).
+ */
 export class ApiErrorBodyDto implements ApiErrorBody {
   @ApiProperty({ example: 'https://api.echargex.app/problems/validation-failed' })
   type!: string;

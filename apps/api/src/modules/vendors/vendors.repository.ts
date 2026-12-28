@@ -1,8 +1,9 @@
-import { type VendorStatus } from '@echargex/shared';
+import { type RatingSummary, type VendorStatus } from '@echargex/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type Executor } from '../../database/database.types';
-import { partnerServices, reviews, stations, vendors, type VendorRow } from '../../database/schema';
+import { partnerServices, stations, vendors, type VendorRow } from '../../database/schema';
+import { recomputeVendorRating } from './vendor-rating';
 
 export type VendorInsert = typeof vendors.$inferInsert;
 
@@ -83,17 +84,8 @@ export class VendorsRepository {
     return rows.some((r) => r.id !== excludeId);
   }
 
-  /** Recomputes the vendor's rating aggregate over all reviews of all its stations. */
-  async recomputeRating(vendorId: string, executor: Executor = this.db): Promise<void> {
-    await executor.execute(sql`
-      UPDATE ${vendors} v SET
-        rating_avg = COALESCE(agg.avg, 0),
-        rating_count = COALESCE(agg.cnt, 0)
-      FROM (
-        SELECT round(avg(r.rating)::numeric, 1)::real AS avg, count(*)::int AS cnt
-        FROM ${reviews} r JOIN ${stations} s ON s.id = r.station_id
-        WHERE s.vendor_id = ${vendorId}
-      ) agg
-      WHERE v.id = ${vendorId}`);
+  /** Recomputes the vendor's rating: published stations' reviews + published services (see vendor-rating.ts). */
+  async recomputeRating(vendorId: string, executor: Executor = this.db): Promise<RatingSummary> {
+    return recomputeVendorRating(executor, vendorId);
   }
 }

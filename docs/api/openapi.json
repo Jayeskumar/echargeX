@@ -3167,6 +3167,71 @@
         ]
       }
     },
+    "/v1/services/{id}/reviews": {
+      "get": {
+        "description": "Only published services of APPROVED partners have a public review list (404 otherwise).",
+        "operationId": "MarketplaceController_reviews_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedServiceReviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Driver reviews of a published service, newest first (pageSize 1–50, default 20)",
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
     "/v1/me/wallet": {
       "get": {
         "operationId": "MeCommerceController_getWallet_v1",
@@ -3851,6 +3916,149 @@
         ]
       }
     },
+    "/v1/me/bookings/{id}": {
+      "get": {
+        "operationId": "MeCommerceController_getBooking_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceBookingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of my bookings, with its timeline and my review (other bookings answer 404)",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
+    "/v1/me/bookings/{id}/review": {
+      "post": {
+        "description": "rating: whole stars 1–5; comment: trimmed, empty = absent, at most SERVICE_REVIEW_COMMENT_MAX (500) characters. The public author name is first name + last initial (\"Aarav S.\").",
+        "operationId": "MeCommerceController_reviewBooking_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceReviewInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceBookingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED (rating / comment)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not one of my bookings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not COMPLETED, or already rated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rate a COMPLETED booking (once); updates the service rating and returns the booking",
+        "tags": [
+          "Wallet & payments"
+        ]
+      }
+    },
     "/v1/me/bookings/{id}/cancel": {
       "post": {
         "operationId": "MeCommerceController_cancelBooking_v1",
@@ -4384,6 +4592,202 @@
           }
         ],
         "summary": "My payouts, newest first",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/commission-plan": {
+      "put": {
+        "description": "PENDING and APPROVED partners only (REJECTED / SUSPENDED → 403 FORBIDDEN). A blocked switch answers 409 CONFLICT with `reason` (`SAME_PLAN` · `NEGOTIATED_RATE` · `COOLDOWN`) and, for COOLDOWN, `availableAt`. The new plan applies to transactions from now on (audited as `vendor.plan_changed`).",
+        "operationId": "VendorCommerceController_changePlan_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCommissionPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown plan id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChangeConflictDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Switch my commission plan (self-serve; once per 30 days; not on a negotiated rate)",
+        "tags": [
+          "Partner commerce"
+        ]
+      }
+    },
+    "/v1/vendor/payout-account": {
+      "get": {
+        "operationId": "VendorCommerceController_payoutAccount_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PayoutAccountDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where my payouts are sent, or `null` (JSON) when not set up yet",
+        "tags": [
+          "Partner commerce"
+        ]
+      },
+      "put": {
+        "description": "Validated with the shared `validatePayoutAccountInput` (400 names the field). Only the holder name, last 4 digits, IFSC (+ bank name) or a masked UPI id are stored and returned; the full number / UPI id go to the payout provider only. VERIFIED immediately while PAYMENT_PROVIDER=simulated. Audited as `vendor.payout_account_updated`.",
+        "operationId": "VendorCommerceController_putPayoutAccount_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAccountInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED with errors[0].field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN (not a vendor admin) or VENDOR_NOT_APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set or replace my payout account (bank account or UPI)",
         "tags": [
           "Partner commerce"
         ]
@@ -4938,6 +5342,8 @@
           "CONFLICT",
           "RATE_LIMITED",
           "VENDOR_NOT_APPROVED",
+          "INSUFFICIENT_FUNDS",
+          "CONNECTOR_UNAVAILABLE",
           "INTERNAL"
         ]
       },
@@ -5432,6 +5838,11 @@
             "type": "number",
             "nullable": true,
             "description": "Negotiated commission % (null = plan rate)"
+          },
+          "commissionPlanChangedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last self-serve plan change (owner/admin views; drives the 30-day cooldown)"
           },
           "serviceCount": {
             "type": "number",
@@ -7307,6 +7718,88 @@
           "hasMore"
         ]
       },
+      "ServiceReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": "string",
+            "example": "Aarav S.",
+            "description": "Public display name: first name and last initial"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "serviceId",
+          "bookingId",
+          "vendorId",
+          "authorName",
+          "rating",
+          "createdAt"
+        ]
+      },
+      "PaginatedServiceReviewDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceReviewDto"
+            }
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 137
+          },
+          "hasMore": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ]
+      },
       "SessionStatus": {
         "type": "string",
         "enum": [
@@ -7824,6 +8317,41 @@
               "REFUNDED"
             ]
           },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the partner started the job (→ IN_PROGRESS)"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the booking reached COMPLETED"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the booking was cancelled"
+          },
+          "cancelledBy": {
+            "type": "string",
+            "enum": [
+              "DRIVER",
+              "PARTNER"
+            ],
+            "description": "Who cancelled the booking"
+          },
+          "refundedMinor": {
+            "type": "integer",
+            "description": "Amount returned to the driver's wallet (minor units)"
+          },
+          "review": {
+            "description": "The driver's rating, once given",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceReviewDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -7883,6 +8411,90 @@
           "pageSize",
           "total",
           "hasMore"
+        ]
+      },
+      "ServiceReviewInputDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Whole stars"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Trimmed; an empty comment is treated as absent"
+          }
+        },
+        "required": [
+          "rating"
+        ]
+      },
+      "PayoutMethod": {
+        "type": "string",
+        "enum": [
+          "BANK_ACCOUNT",
+          "UPI"
+        ]
+      },
+      "PayoutAccountDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayoutMethod"
+              }
+            ]
+          },
+          "accountHolderName": {
+            "type": "string",
+            "example": "MotoMend Services Pvt Ltd"
+          },
+          "bankAccountLast4": {
+            "type": "string",
+            "example": "4321",
+            "description": "BANK_ACCOUNT: last 4 digits only"
+          },
+          "ifsc": {
+            "type": "string",
+            "example": "HDFC0001234"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "HDFC Bank",
+            "description": "Derived from the IFSC prefix, when known"
+          },
+          "upiIdMasked": {
+            "type": "string",
+            "example": "pr****@okhdfc",
+            "description": "UPI: masked id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "PENDING_VERIFICATION"
+            ],
+            "description": "VERIFIED instantly while PAYMENT_PROVIDER=simulated"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "vendorId",
+          "method",
+          "accountHolderName",
+          "status",
+          "updatedAt"
         ]
       },
       "ServiceInputDto": {
@@ -8181,6 +8793,125 @@
           "status",
           "periodFrom",
           "periodTo"
+        ]
+      },
+      "ChangeCommissionPlanDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionPlanId"
+              }
+            ]
+          }
+        },
+        "required": [
+          "plan"
+        ]
+      },
+      "PlanChangeBlock": {
+        "type": "string",
+        "enum": [
+          "NEGOTIATED_RATE",
+          "COOLDOWN",
+          "SAME_PLAN"
+        ],
+        "description": "SAME_PLAN · NEGOTIATED_RATE (talk to partner success) · COOLDOWN (one switch per 30 days)"
+      },
+      "PlanChangeConflictDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "https://api.echargex.app/problems/validation-failed"
+          },
+          "title": {
+            "type": "string",
+            "example": "Validation failed"
+          },
+          "status": {
+            "type": "number",
+            "example": 400
+          },
+          "detail": {
+            "type": "string",
+            "example": "Request validation failed"
+          },
+          "code": {
+            "example": "VALIDATION_FAILED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApiErrorCode"
+              }
+            ]
+          },
+          "traceId": {
+            "type": "string",
+            "description": "Correlates with the X-Request-Id response header and server logs"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDto"
+            }
+          },
+          "reason": {
+            "description": "SAME_PLAN · NEGOTIATED_RATE (talk to partner success) · COOLDOWN (one switch per 30 days)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanChangeBlock"
+              }
+            ]
+          },
+          "availableAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "COOLDOWN only: when the next switch is possible"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "reason"
+        ]
+      },
+      "PayoutAccountInputDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayoutMethod"
+              }
+            ]
+          },
+          "accountHolderName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "50100123454321",
+            "description": "BANK_ACCOUNT only: 9–18 digits (spaces allowed). Never stored or returned."
+          },
+          "ifsc": {
+            "type": "string",
+            "example": "HDFC0001234",
+            "description": "BANK_ACCOUNT only (case-insensitive)"
+          },
+          "upiId": {
+            "type": "string",
+            "example": "priya.k@okhdfc",
+            "description": "UPI only. Never stored or returned."
+          }
+        },
+        "required": [
+          "method",
+          "accountHolderName"
         ]
       },
       "TopPartnerDto": {

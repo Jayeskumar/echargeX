@@ -112,8 +112,8 @@ describe('Platform concerns (e2e)', () => {
   it('seeding is idempotent', async () => {
     const count = async () =>
       (
-        await pool.query<{ s: number; c: number; r: number; u: number }>(
-          'SELECT (SELECT count(*) FROM stations)::int s, (SELECT count(*) FROM connectors)::int c, (SELECT count(*) FROM reviews)::int r, (SELECT count(*) FROM users)::int u',
+        await pool.query<{ s: number; c: number; r: number; u: number; sr: number; pa: number }>(
+          'SELECT (SELECT count(*) FROM stations)::int s, (SELECT count(*) FROM connectors)::int c, (SELECT count(*) FROM reviews)::int r, (SELECT count(*) FROM users)::int u, (SELECT count(*) FROM service_reviews)::int sr, (SELECT count(*) FROM vendor_payout_accounts)::int pa',
         )
       ).rows[0];
     const before = await count();

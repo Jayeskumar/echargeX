@@ -33,6 +33,11 @@ export class VendorDto implements Vendor {
   @ApiPropertyOptional({ enum: COMMISSION_PLAN_IDS, enumName: 'CommissionPlanId' }) commissionPlan?: CommissionPlanId;
   @ApiPropertyOptional({ type: Number, nullable: true, description: 'Negotiated commission % (null = plan rate)' })
   commissionRateOverridePct?: number | null;
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Last self-serve plan change (owner/admin views; drives the 30-day cooldown)',
+  })
+  commissionPlanChangedAt?: string;
   @ApiPropertyOptional({ description: 'Partner services (when known)' }) serviceCount?: number;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;

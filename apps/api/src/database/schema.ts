@@ -17,6 +17,7 @@ import {
   LEDGER_KINDS,
   PARTNER_CATEGORIES,
   PAYMENT_METHODS,
+  PAYOUT_METHODS,
   POWER_TYPES,
   SESSION_STATUSES,
   USER_ROLES,
@@ -95,6 +96,9 @@ export const bookingPaymentStatusEnum = pgEnum('booking_payment_status', ['PAID'
 export const ledgerKindEnum = pgEnum('ledger_kind', LEDGER_KINDS);
 export const payoutStatusEnum = pgEnum('payout_status', ['SCHEDULED', 'PAID', 'FAILED']);
 export const walletRefKindEnum = pgEnum('wallet_ref_kind', ['SESSION', 'BOOKING', 'TOP_UP']);
+export const bookingCancelledByEnum = pgEnum('booking_cancelled_by', ['DRIVER', 'PARTNER']);
+export const payoutMethodEnum = pgEnum('payout_method', PAYOUT_METHODS);
+export const payoutAccountStatusEnum = pgEnum('payout_account_status', ['VERIFIED', 'PENDING_VERIFICATION']);
 
 /** Money: integer minor units (paise/cents). JS numbers are exact up to 2^53, far above any wallet. */
 const money = (name: string) => bigint(name, { mode: 'number' });
@@ -137,6 +141,8 @@ export const vendors = pgTable(
       .default(sql`'{CHARGING_NETWORK}'::partner_category[]`),
     commissionPlan: commissionPlanEnum('commission_plan').notNull().default('STARTER'),
     commissionRateOverridePct: numeric('commission_rate_override_pct', { precision: 5, scale: 2, mode: 'number' }),
+    /** Last self-serve plan switch (PUT /vendor/commission-plan); drives the cooldown. */
+    commissionPlanChangedAt: timestamp('commission_plan_changed_at', { withTimezone: true, mode: 'date' }),
     ...timestamps,
   },
   (t) => [
@@ -580,12 +586,56 @@ export const serviceBookings = pgTable(
     amountMinor: money('amount_minor').notNull(),
     currency: char('currency', { length: 3 }).notNull(),
     paymentStatus: bookingPaymentStatusEnum('payment_status').notNull().default('PAID'),
+    /** Timeline: CONFIRMED -> IN_PROGRESS (startedAt) -> COMPLETED (completedAt) | CANCELLED (cancelledAt/By). */
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
+    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true, mode: 'date' }),
+    cancelledBy: bookingCancelledByEnum('cancelled_by'),
+    /** Amount returned to the driver's wallet when refunded. */
+    refundedMinor: money('refunded_minor'),
     ...timestamps,
   },
   (t) => [
     index('service_bookings_vendor_scheduled_idx').on(t.vendorId, t.scheduledAt),
     index('service_bookings_user_created_idx').on(t.userId, t.createdAt),
     check('service_bookings_amount_chk', sql`${t.amountMinor} >= 0`),
+    check(
+      'service_bookings_refund_chk',
+      sql`${t.refundedMinor} IS NULL OR ${t.refundedMinor} BETWEEN 0 AND ${t.amountMinor}`,
+    ),
+  ],
+);
+
+/**
+ * A driver's rating of one COMPLETED booking (at most one per booking). Feeds the service's
+ * rating aggregate. `service_id` is snapshotted (no FK) like the booking, so reviews survive service
+ * deletion; `author_name` is the public display name at review time ("Aarav S.").
+ */
+export const serviceReviews = pgTable(
+  'service_reviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => serviceBookings.id, { onDelete: 'cascade' }),
+    serviceId: uuid('service_id').notNull(),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    authorName: text('author_name').notNull(),
+    rating: smallint('rating').notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('service_reviews_booking_uq').on(t.bookingId),
+    index('service_reviews_service_created_idx').on(t.serviceId, t.createdAt),
+    index('service_reviews_vendor_created_idx').on(t.vendorId, t.createdAt),
+    index('service_reviews_user_idx').on(t.userId),
+    check('service_reviews_rating_chk', sql`${t.rating} BETWEEN 1 AND 5`),
   ],
 );
 
@@ -637,6 +687,41 @@ export const payouts = pgTable(
   (t) => [index('payouts_vendor_period_idx').on(t.vendorId, t.periodTo)],
 );
 
+/**
+ * Where a partner's weekly payouts are sent (one per vendor). Only display-safe parts are stored: the
+ * full account number / UPI id go to the payout provider and are never persisted or logged
+ * (`bank_account_last4` is exactly 4 digits by constraint). `provider_reference` is the provider's
+ * fund-account id (`SIMULATED-FA-…` while PAYMENT_PROVIDER=simulated).
+ */
+export const vendorPayoutAccounts = pgTable(
+  'vendor_payout_accounts',
+  {
+    vendorId: uuid('vendor_id')
+      .primaryKey()
+      .references(() => vendors.id, { onDelete: 'cascade' }),
+    method: payoutMethodEnum('method').notNull(),
+    accountHolderName: text('account_holder_name').notNull(),
+    bankAccountLast4: char('bank_account_last4', { length: 4 }),
+    ifsc: char('ifsc', { length: 11 }),
+    bankName: text('bank_name'),
+    upiIdMasked: text('upi_id_masked'),
+    status: payoutAccountStatusEnum('status').notNull().default('PENDING_VERIFICATION'),
+    providerReference: text('provider_reference'),
+    ...timestamps,
+  },
+  (t) => [
+    check(
+      'vendor_payout_accounts_last4_chk',
+      sql`${t.bankAccountLast4} IS NULL OR ${t.bankAccountLast4} ~ '^[0-9]{4}$'`,
+    ),
+    check(
+      'vendor_payout_accounts_method_chk',
+      sql`(${t.method} = 'BANK_ACCOUNT' AND ${t.bankAccountLast4} IS NOT NULL AND ${t.ifsc} IS NOT NULL AND ${t.upiIdMasked} IS NULL)
+        OR (${t.method} = 'UPI' AND ${t.upiIdMasked} IS NOT NULL AND ${t.bankAccountLast4} IS NULL AND ${t.ifsc} IS NULL)`,
+    ),
+  ],
+);
+
 export type VendorRow = typeof vendors.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type StationRow = typeof stations.$inferSelect;
@@ -653,3 +738,5 @@ export type ChargingSessionRow = typeof chargingSessions.$inferSelect;
 export type ServiceBookingRow = typeof serviceBookings.$inferSelect;
 export type LedgerEntryRow = typeof ledgerEntries.$inferSelect;
 export type PayoutRow = typeof payouts.$inferSelect;
+export type ServiceReviewRow = typeof serviceReviews.$inferSelect;
+export type VendorPayoutAccountRow = typeof vendorPayoutAccounts.$inferSelect;

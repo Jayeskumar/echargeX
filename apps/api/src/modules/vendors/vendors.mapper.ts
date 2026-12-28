@@ -22,6 +22,7 @@ export function toVendor(row: VendorRow, stationCount: number, serviceCount?: nu
     categories: row.categories,
     commissionPlan: row.commissionPlan,
     commissionRateOverridePct: row.commissionRateOverridePct ?? null,
+    ...(row.commissionPlanChangedAt ? { commissionPlanChangedAt: row.commissionPlanChangedAt.toISOString() } : {}),
     ...(serviceCount === undefined ? {} : { serviceCount }),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

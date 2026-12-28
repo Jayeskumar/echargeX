@@ -4,6 +4,7 @@ import {
   type Paginated,
   type PartnerService,
   type ServiceInput,
+  type ServiceReview,
   type ServiceSearchQuery,
   type VendorStatus,
 } from '@echargex/shared';
@@ -13,10 +14,11 @@ import { type AuthUser } from '../../common/auth/principal';
 import { Errors } from '../../common/errors/app.exception';
 import { toPage } from '../../common/dto/pagination.dto';
 import { DRIZZLE, type Database } from '../../database/database.types';
-import { partnerServices, vendors } from '../../database/schema';
+import { partnerServices, serviceReviews, vendors } from '../../database/schema';
 import { AuditService } from '../audit/audit.service';
 import { escapeLike } from '../stations/search-params';
-import { toPartnerService } from './commerce.mapper';
+import { recomputeVendorRating } from '../vendors/vendor-rating';
+import { toPartnerService, toServiceReview } from './commerce.mapper';
 
 @Injectable()
 export class MarketplaceService {
@@ -111,6 +113,38 @@ export class MarketplaceService {
     return toPartnerService(r.s, { name: r.vendorName, brandColor: r.brandColor });
   }
 
+  /** Reviews of a published service of an APPROVED partner, newest first; drafts and unknown ids → 404. */
+  async reviews(id: string, page: number, pageSize: number): Promise<Paginated<ServiceReview>> {
+    const [svc] = await this.db
+      .select({ id: partnerServices.id })
+      .from(partnerServices)
+      .innerJoin(vendors, eq(vendors.id, partnerServices.vendorId))
+      .where(and(eq(partnerServices.id, id), eq(partnerServices.isPublished, true), eq(vendors.status, 'APPROVED')));
+    if (!svc) throw Errors.notFound('Service', id);
+    const where = eq(serviceReviews.serviceId, id);
+    const rows = await this.db
+      .select({ r: serviceReviews, total: sql<number>`(count(*) OVER ())::int` })
+      .from(serviceReviews)
+      .where(where)
+      .orderBy(desc(serviceReviews.createdAt), desc(serviceReviews.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
+    let total = rows[0]?.total;
+    if (total === undefined) {
+      const [c] = await this.db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(serviceReviews)
+        .where(where);
+      total = c?.n ?? 0;
+    }
+    return toPage(
+      rows.map((r) => toServiceReview(r.r)),
+      page,
+      pageSize,
+      total,
+    );
+  }
+
   // --- partner side ---------------------------------------------------------------------------
 
   async listForVendor(vendorId: string): Promise<PartnerService[]> {
@@ -144,6 +178,7 @@ export class MarketplaceService {
         },
         tx,
       );
+      await recomputeVendorRating(tx, vendor.id);
       return this.one(tx, row!.id);
     });
   }
@@ -172,6 +207,8 @@ export class MarketplaceService {
         },
         tx,
       );
+      // (Un)publishing moves the service's ratings in or out of the partner's overall rating.
+      await recomputeVendorRating(tx, vendor.id);
       return this.one(tx, id);
     });
   }
@@ -192,6 +229,7 @@ export class MarketplaceService {
         },
         tx,
       );
+      await recomputeVendorRating(tx, vendorId);
     });
   }
 
