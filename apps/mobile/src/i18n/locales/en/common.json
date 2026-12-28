@@ -26,6 +26,7 @@
   "states": {
     "loading": "Loading…",
     "offline": "You're offline. Showing saved data.",
+    "offlineTitle": "You're offline",
     "errorTitle": "Something went wrong",
     "emptyTitle": "Nothing here yet"
   },
@@ -35,5 +36,10 @@
   "units": {
     "km": "km",
     "mi": "mi"
+  },
+  "languages": {
+    "system": "System default",
+    "en": "English",
+    "hi": "Hindi"
   }
 }

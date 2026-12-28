@@ -104,6 +104,6 @@ describe('admin vendor moderation', () => {
 
   it('handles unknown vendor ids', async () => {
     await renderWithProviders(<AdminVendorDetailScreen id="nope" />);
-    expect(screen.getByText('Vendor not found')).toBeTruthy();
+    expect(screen.getByText('Partner not found')).toBeTruthy();
   });
 });

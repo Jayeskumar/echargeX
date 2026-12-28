@@ -1,13 +1,14 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, View } from 'react-native';
+import { AccessibilityInfo, Linking, View } from 'react-native';
 
 import { getErrorMessage } from '@/api/errors';
 import { getApi } from '@/api/client';
 import { useDeleteAccount } from '@/api/hooks/me';
 import { Badge, ListItem, ListSection, Screen, SegmentedControl, Text } from '@/components/ui';
 import { env, isDemoMode } from '@/config/env';
+import i18n, { LANGUAGE_AUTONYMS, resolveLanguage, type LanguagePreference } from '@/i18n';
 import { queryClient } from '@/providers/queryClient';
 import { analytics } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
@@ -19,6 +20,7 @@ import { toast } from '@/stores/toast';
 import { useTheme } from '@/theme';
 import type { DistanceUnit } from '@/utils/format';
 
+import { LanguageSheet } from '../components/LanguageSheet';
 import { VersionFooter } from '../components/VersionFooter';
 import { confirm } from '../confirm';
 import { openSupportEmail } from '../links';
@@ -29,6 +31,8 @@ export default function SettingsScreen() {
   const { t: tr } = useTranslation('account');
   const themeMode = usePreferencesStore((s) => s.themeMode);
   const setThemeMode = usePreferencesStore((s) => s.setThemeMode);
+  const language = usePreferencesStore((s) => s.language);
+  const setLanguage = usePreferencesStore((s) => s.setLanguage);
   const distanceUnit = usePreferencesStore((s) => s.distanceUnit);
   const setDistanceUnit = usePreferencesStore((s) => s.setDistanceUnit);
   const recentSearches = usePreferencesStore((s) => s.recentSearches);
@@ -38,6 +42,7 @@ export default function SettingsScreen() {
   const location = useLocationPermission();
   const deleteAccount = useDeleteAccount();
   const [resetting, setResetting] = useState(false);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
 
   const changeSetting = (setting: string, value: string) => analytics.track('settings_changed', { setting, value });
 
@@ -51,6 +56,16 @@ export default function SettingsScreen() {
       logger.warn('settings', 'openSettings failed', e);
       toast.error(tr('settings.location.openFailed'));
     });
+  };
+
+  const onSelectLanguage = (next: LanguagePreference) => {
+    setLanguageSheetOpen(false);
+    if (next === language) return;
+    haptics.selection();
+    // The store applies it to i18next synchronously (see @/i18n), so the whole UI re-renders in place.
+    setLanguage(next);
+    changeSetting('language', next);
+    AccessibilityInfo.announceForAccessibility(i18n.t('account:settings.language.changed', { language: LANGUAGE_AUTONYMS[resolveLanguage(next)] }));
   };
 
   const onClearSearches = async () => {
@@ -201,7 +216,14 @@ export default function SettingsScreen() {
 
         <ListSection title={tr('settings.general.title')}>
           <ListItem icon="bell-outline" title={tr('settings.notifications.title')} subtitle={tr('settings.notifications.subtitle')} value={tr('comingSoon')} disabled />
-          <ListItem icon="translate" title={tr('settings.language.title')} subtitle={tr('settings.language.subtitle')} value={tr('settings.language.english')} />
+          <ListItem
+            icon="translate"
+            title={tr('settings.language.title')}
+            // The current choice goes in the subtitle (not `value`) so screen readers announce it with the title.
+            subtitle={language === 'system' ? tr('settings.language.systemValue', { language: LANGUAGE_AUTONYMS[resolveLanguage('system')] }) : LANGUAGE_AUTONYMS[language]}
+            onPress={() => setLanguageSheetOpen(true)}
+            testID="settings-language"
+          />
         </ListSection>
 
         {isDemoMode ? (
@@ -238,6 +260,7 @@ export default function SettingsScreen() {
 
         <VersionFooter />
       </View>
+      <LanguageSheet visible={languageSheetOpen} value={language} onSelect={onSelectLanguage} onClose={() => setLanguageSheetOpen(false)} />
     </Screen>
   );
 }

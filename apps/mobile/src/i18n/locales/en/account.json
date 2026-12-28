@@ -43,8 +43,8 @@
     "vendorDashboard": "Go to vendor dashboard",
     "adminConsole": "Open admin console",
     "vendorCta": {
-      "title": "Own charging stations? List them on eChargeX",
-      "body": "Reach every EV driver, update live status and manage reviews — free to get started.",
+      "title": "Run an EV business? Grow with eChargeX",
+      "body": "Charging, battery swap, servicing, rentals and more: reach every EV driver and get paid in the app.",
       "hint": "Starts charging operator registration"
     },
     "guest": {
@@ -195,8 +195,11 @@
     },
     "language": {
       "title": "Language",
-      "subtitle": "More languages coming soon",
-      "english": "English"
+      "systemValue": "System default · {{language}}",
+      "sheetTitle": "App language",
+      "sheetSubtitle": "Changes apply right away",
+      "systemOptionHint": "Uses your phone’s language: {{language}}",
+      "changed": "Language changed to {{language}}"
     },
     "demo": {
       "title": "Demo",

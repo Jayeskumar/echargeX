@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, View } from 'react-native';
 
 import { getErrorMessage, isApiError } from '@/api/errors';
@@ -163,14 +163,15 @@ export default function SignUpScreen() {
             render={({ field: { value, onChange }, fieldState: { error } }) => (
               <Checkbox checked={value} onChange={onChange} label={tr('signUp.termsA11y')} error={error?.message} testID="sign-up-terms">
                 <Text variant="callout" color="textMuted">
-                  {tr('signUp.termsPrefix')}{' '}
-                  <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => openInAppBrowser(env.termsUrl, t.colors.surface)}>
-                    {tr('signUp.terms')}
-                  </Text>{' '}
-                  {tr('signUp.termsAnd')}{' '}
-                  <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => openInAppBrowser(env.privacyUrl, t.colors.surface)}>
-                    {tr('signUp.privacy')}
-                  </Text>
+                  {/* One translatable sentence so each language can put the links in its own word order. */}
+                  <Trans
+                    t={tr}
+                    i18nKey="signUp.termsSentence"
+                    components={{
+                      terms: <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => openInAppBrowser(env.termsUrl, t.colors.surface)} />,
+                      privacy: <Text variant="callout" color="primary" accessibilityRole="link" onPress={() => openInAppBrowser(env.privacyUrl, t.colors.surface)} />,
+                    }}
+                  />
                 </Text>
               </Checkbox>
             )}

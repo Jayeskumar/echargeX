@@ -1,10 +1,10 @@
 {
   "console": {
     "title": "Admin console",
-    "subtitle": "Verify charge-point operators and monitor the eChargeX network.",
+    "subtitle": "Verify partners and track the eChargeX marketplace.",
     "signOut": "Sign out",
     "statsError": "Couldn't load platform stats",
-    "queueTitle": "Vendor verification",
+    "queueTitle": "Partner verification",
     "filterAll": "All",
     "filter": {
       "PENDING": "Pending",
@@ -16,16 +16,16 @@
     "stations_one": "{{count}} station",
     "stations_other": "{{count}} stations",
     "rowA11y": "{{name}}, {{legalName}}, status {{status}}, {{count}} stations",
-    "rowHint": "Opens vendor details and verification actions",
+    "rowHint": "Opens partner details and verification actions",
     "emptyPendingTitle": "Queue is clear",
-    "emptyPendingBody": "No vendors are waiting for verification.",
-    "emptyTitle": "No vendors",
-    "emptyBody": "No vendors match this filter."
+    "emptyPendingBody": "No partners are waiting for verification.",
+    "emptyTitle": "No partners",
+    "emptyBody": "No partners match this filter."
   },
   "stats": {
     "pending": "Awaiting verification",
     "pendingCaption": "Tap to review",
-    "approved": "Verified vendors",
+    "approved": "Verified partners",
     "stations": "Stations published",
     "stationsCaption": "published / total",
     "connectors": "Connectors",
@@ -33,10 +33,10 @@
     "openIssues": "Open issues"
   },
   "detail": {
-    "title": "Vendor",
-    "loading": "Loading vendor…",
-    "notFoundTitle": "Vendor not found",
-    "notFound": "This vendor doesn't exist or was removed.",
+    "title": "Partner",
+    "loading": "Loading partner…",
+    "notFoundTitle": "Partner not found",
+    "notFound": "This partner doesn't exist or was removed.",
     "reason": "Status reason",
     "gstinInvalid": "The GSTIN doesn't match the official format. Verify it before approving.",
     "business": "Business",

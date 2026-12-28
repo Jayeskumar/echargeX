@@ -1,4 +1,7 @@
-import { formatDistanceToNowStrict } from 'date-fns';
+import { formatDistanceToNowStrict, type Locale } from 'date-fns';
+import { enIN } from 'date-fns/locale/en-IN';
+import { hi } from 'date-fns/locale/hi';
+import i18next from 'i18next';
 
 export type DistanceUnit = 'km' | 'mi';
 
@@ -42,9 +45,21 @@ export function formatPricePerKwh(price: number | null | undefined, currency = '
   return `${formatCurrency(price, currency)}/kWh`;
 }
 
+/** date-fns locale for the current UI language ("5 मिनट पहले" in Hindi). */
+function dateLocale(): Locale {
+  return i18next.language?.startsWith('hi') ? hi : enIN;
+}
+
+const DEVANAGARI_DIGITS = /[\u0966-\u096F]/g;
+
+/**
+ * "5 minutes ago" / "5 मिनट पहले". Digits stay Latin in every language, like the app's other numbers
+ * (the date-fns Hindi locale would otherwise write "५").
+ */
 export function formatRelativeTime(iso: string): string {
   try {
-    return formatDistanceToNowStrict(new Date(iso), { addSuffix: true });
+    const text = formatDistanceToNowStrict(new Date(iso), { addSuffix: true, locale: dateLocale() });
+    return text.replace(DEVANAGARI_DIGITS, (d) => String(d.charCodeAt(0) - 0x0966));
   } catch {
     return '';
   }
